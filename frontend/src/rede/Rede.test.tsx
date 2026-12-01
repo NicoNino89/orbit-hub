@@ -170,7 +170,7 @@ describe('Novo visual – páginas (S13)', () => {
   it('mostra a página pública acessível', async () => {
     const { container } = abrir('/', [], { 'GET /api/v1/sobre': () => ({ corpo: { nome: 'x', versao: '1', ambiente: 'local' } }) })
     expect(await screen.findByText('Investidores que acreditam.')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Como funciona' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Para quem é' })).toBeInTheDocument()
     expect(await violacoesGraves(container)).toEqual([])
   })
 })

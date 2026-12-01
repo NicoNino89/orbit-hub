@@ -1,19 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink } from 'react-router'
-import { CartaoDeOportunidade } from '../inicio/Inicio'
 import {
   descartar, favoritar, type FiltrosDoCatalogo, type ItemDoCatalogo, limparHistorico, type ListaDoCatalogo, type Marcada,
   minhasMarcacoes, navegarNoCatalogo, type ResultadoDoCatalogo, SEM_FILTROS, consultaDosFiltros, type TipoDeMarcacao,
 } from '../api/catalogo'
+import { capaNoCatalogo } from '../api/inicio'
 import { opcoesDaLista } from '../api/organizacoes'
 import { NOMES_DA_MATURIDADE } from '../api/perfilDeInvestimento'
 import { FORMATO_DATA_HORA } from '../admin/datas'
 import { AlertaErro } from '../ui/Campo'
 import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CapaPadrao } from '../ui/Ilustracoes'
+import { ImagemProtegida } from '../ui/ImagemProtegida'
+import { CartaoEditorial, LogotipoDaStartup } from './CartaoEditorial'
 import { Folheador } from './Folheador'
 
 type Opcao = { codigo: string; rotulo: string }
 const CHAVE_POSICAO = 'orbit_catalogo_posicao'
+const CHAVE_VISAO = 'orbit_catalogo_visao'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -138,16 +142,28 @@ function PainelDeFiltros({ verificado, aplicados, aoAplicar }: {
  * Hora: 11:03
  * Cartão Jira: KAN-35, KAN-39, KAN-41, KAN-44
  * Título: Página de uma startup no catálogo
- * Objetivo: Mostrar, numa página do folheador, a startup com os critérios da tese que combinaram e as ações de abrir,
+ * Objetivo: Mostrar, numa página do folheador, a startup com capa, logotipo, chamada, os critérios da tese que combinaram e as ações de abrir,
  *           favoritar e descartar.
  * Decisões: Só os critérios atendidos, nunca percentual. Ocupa a tela inteira no celular (classe do folheador).
  */
 function PaginaDeStartup({ item, aoMudar }: { item: ItemDoCatalogo; aoMudar: () => void }) {
   const s = item.startup
   return (
-    <article className="flex h-full flex-col gap-4 overflow-y-auto p-6 sm:p-8">
-      <span className="font-mono text-xs uppercase tracking-widest text-muted">{s.segmento}</span>
-      <h3 className="font-display text-3xl font-semibold tracking-tight sm:text-5xl">{s.nome}</h3>
+    <article className="revista">
+      <header className="relative flex min-h-56 flex-col justify-end gap-3 overflow-hidden bg-ink p-6 text-white sm:p-8">
+        <div className="absolute inset-0">
+          <ImagemProtegida chave={s.temCapa ? `capa-${s.id}` : null} carregar={() => capaNoCatalogo(s.id)} alt={`Capa da ${s.nome}`}
+            reserva={<CapaPadrao segmento={s.segmento} nome={s.nome} />} />
+        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/10" />
+        <div className="relative flex flex-col gap-3">
+          <LogotipoDaStartup id={s.id} nome={s.nome} temLogotipo={s.temLogotipo} className="h-14 w-14" />
+          <h3 className="font-display text-3xl font-bold tracking-tight sm:text-5xl">{s.nome}</h3>
+          {s.chamada && <p className="text-lg">{s.chamada}</p>}
+        </div>
+      </header>
+      <div className="flex flex-col gap-6 p-6 sm:p-10 md:justify-center-safe md:overflow-y-auto">
+      <span className="text-xs uppercase tracking-widest text-muted">{s.segmento}</span>
       <p className="flex flex-wrap gap-2 text-xs">
         {s.estagio && <span className="rounded-full bg-surface-2 px-3 py-1">{s.estagio}</span>}
         {s.localizacao && <span className="rounded-full bg-surface-2 px-3 py-1">{s.localizacao}</span>}
@@ -161,7 +177,7 @@ function PaginaDeStartup({ item, aoMudar }: { item: ItemDoCatalogo; aoMudar: () 
           </ul>
         </section>
       )}
-      <div className="mt-auto flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
         <Link to={`/catalogo/startups/${s.id}`} className={CLASSE_BOTAO_PRIMARIO}>Ver apresentação</Link>
         <button type="button" aria-pressed={item.favorito} className={CLASSE_LINK}
           onClick={() => void favoritar(s.id, !item.favorito).then(aoMudar)}>
@@ -170,6 +186,7 @@ function PaginaDeStartup({ item, aoMudar }: { item: ItemDoCatalogo; aoMudar: () 
         <button type="button" className={CLASSE_LINK} onClick={() => void descartar(s.id, true).then(aoMudar)}>Descartar</button>
       </div>
       <p className="text-xs text-muted">O Orbit Hub conecta as partes e não faz recomendação de investimento nem intermedeia ofertas.</p>
+      </div>
     </article>
   )
 }
@@ -182,7 +199,8 @@ function PaginaDeStartup({ item, aoMudar }: { item: ItemDoCatalogo; aoMudar: () 
  * Título: Catálogo
  * Objetivo: Folhear a seleção personalizada ou as novas oportunidades, com filtros, posição e progresso, e chegar às
  *           edições e às listas pessoais.
- * Decisões: Uma startup por página do folheador (mouse, teclado e toque já vêm dele). A posição volta à última visitada
+ * Decisões: Abre em grade e lembra a última visão escolhida neste navegador. Na visão página a página, uma startup
+ *           por página do folheador (mouse, teclado e toque já vêm dele). A posição volta à última visitada
  *           de cada lista e filtros. Sem resultado, orienta a ajustar os filtros.
  */
 export function PaginaCatalogo() {
@@ -191,7 +209,11 @@ export function PaginaCatalogo() {
   const [resultado, setResultado] = useState<ResultadoDoCatalogo | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
-  const [grade, setGrade] = useState(false)
+  const [grade, setGrade] = useState(() => localStorage.getItem(CHAVE_VISAO) !== 'PAGINAS')
+  const escolherVisao = (emGrade: boolean) => {
+    localStorage.setItem(CHAVE_VISAO, emGrade ? 'GRADE' : 'PAGINAS')
+    setGrade(emGrade)
+  }
   const chave = useMemo(() => consultaDosFiltros(lista, filtros), [lista, filtros])
 
   useEffect(() => {
@@ -210,17 +232,17 @@ export function PaginaCatalogo() {
           <nav aria-label="Listas do catálogo" className="flex flex-wrap gap-2 text-sm">
             {([['PERSONALIZADA', 'Seleção personalizada'], ['NOVAS', 'Novas oportunidades']] as const).map(([valor, nome]) => (
               <button key={valor} type="button" aria-pressed={lista === valor} onClick={() => setLista(valor)}
-                className={lista === valor ? 'rounded-md bg-primary px-3 py-1 font-semibold text-on-primary' : 'rounded-md border border-line px-3 py-1'}>
+                className={lista === valor ? 'rounded-full bg-primary px-4 py-1.5 font-medium text-on-primary' : 'rounded-full bg-surface-2 px-4 py-1.5 font-medium hover:bg-line'}>
                 {nome}
               </button>
             ))}
-            <Link to="/catalogo/edicoes" className="rounded-md border border-line px-3 py-1">Edições temáticas</Link>
+            <Link to="/catalogo/edicoes" className="rounded-full bg-surface-2 px-4 py-1.5 font-medium hover:bg-line">Edições temáticas</Link>
           </nav>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <div role="group" aria-label="Visualização" className="flex rounded-full bg-surface-2 p-1">
-            <button type="button" aria-pressed={!grade} onClick={() => setGrade(false)} className={`rounded-full px-3 py-1 ${!grade ? 'bg-primary text-on-primary' : ''}`}>Página a página</button>
-            <button type="button" aria-pressed={grade} onClick={() => setGrade(true)} className={`rounded-full px-3 py-1 ${grade ? 'bg-primary text-on-primary' : ''}`}>Grade</button>
+            <button type="button" aria-pressed={!grade} onClick={() => escolherVisao(false)} className={`rounded-full px-3 py-1 ${!grade ? 'bg-primary text-on-primary' : ''}`}>Página a página</button>
+            <button type="button" aria-pressed={grade} onClick={() => escolherVisao(true)} className={`rounded-full px-3 py-1 ${grade ? 'bg-primary text-on-primary' : ''}`}>Grade</button>
           </div>
           <Link to="/catalogo/minhas" className={CLASSE_LINK}>Favoritos, histórico e descartadas</Link>
         </div>
@@ -236,8 +258,8 @@ export function PaginaCatalogo() {
         <p className="rounded-lg border border-line bg-surface p-5 text-muted">Nenhuma startup encontrada. Ajuste ou limpe os filtros.</p>
       )}
       {grade && paginas.length > 0 && (
-        <div role="list" aria-label="Grade de startups" className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
-          {resultado?.itens.map((i) => <div role="listitem" key={i.startup.id}><CartaoDeOportunidade item={i} aoFavoritar={() => setVersao((v) => v + 1)} /></div>)}
+        <div role="list" aria-label="Grade de startups" className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-4 gap-y-8">
+          {resultado?.itens.map((i) => <div role="listitem" key={i.startup.id}><CartaoEditorial item={i} aoFavoritar={() => setVersao((v) => v + 1)} /></div>)}
         </div>
       )}
       {!grade && paginas.length > 0 && (

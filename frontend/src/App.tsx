@@ -20,7 +20,6 @@ import { PaginaPrivacidade, PaginaTimes } from './admin/PaginaOperacao'
 import { PaginaBanners } from './inicio/Vitrine'
 import { PaginaCarteira, PaginaMinhaRede } from './rede/Rede'
 import { PaginaEdicaoDoCatalogo, PaginaEdicoesDoCatalogo, PaginaStartupNoCatalogo } from './catalogo/PaginasDoCatalogo'
-import { PocCatalogo } from './catalogo/PocCatalogo'
 import { PaginaCadastro } from './conta/PaginaCadastro'
 import { PaginaConfirmacao } from './conta/PaginaConfirmacao'
 import { PaginaConta } from './conta/PaginaConta'
@@ -42,6 +41,8 @@ import { AreaEmpreendedor, AreaInvestidor, RotaDePapel } from './painel/AreasDeP
 import { RotaProtegida } from './sessao/RotaProtegida'
 import { SessaoProvider } from './sessao/SessaoProvider'
 import { PaginaTermos } from './termos/PaginaTermos'
+import { PaginaComoFunciona } from './publico/PaginaComoFunciona'
+import { PaginaTexuGo } from './texugo/PaginaTexuGo'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -68,7 +69,6 @@ export function Rotas() {
     <SessaoProvider>
       <Routes>
         <Route path="/" element={<Inicio />} />
-        <Route path="/poc-catalogo" element={<PocCatalogo />} />
         <Route path="/cadastro" element={<PaginaCadastro />} />
         <Route path="/confirmar-email" element={<PaginaConfirmacao />} />
         <Route path="/entrar" element={<PaginaEntrar />} />
@@ -76,6 +76,8 @@ export function Rotas() {
         <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
         <Route path="/confirmar-novo-email" element={<PaginaNovoEmail />} />
         <Route path="/equipe/convite" element={<PaginaConviteEquipe />} />
+        <Route path="/como-funciona" element={<PaginaComoFunciona />} />
+        <Route path="/texu-go" element={<PaginaTexuGo />} />
         <Route path="/termos" element={<PaginaTermos />} />
         <Route path="/termos/:endereco" element={<PaginaTermos />} />
         <Route path="/ajuda" element={<PaginaAjuda />} />

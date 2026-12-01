@@ -71,6 +71,7 @@ describe('Equipe da startup (KAN-65)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Equipe' }))
     expect(await screen.findByText(/edita: Mercado/)).toBeInTheDocument()
 
+    await userEvent.click(screen.getByRole('tab', { name: 'Convidar' }))
     const convite = screen.getByRole('form', { name: 'Enviar convite' })
     await userEvent.type(screen.getByLabelText('E-mail'), 'rui@exemplo.com')
     await userEvent.selectOptions(within(convite).getByLabelText('Papel'), 'COLABORADOR')
@@ -80,6 +81,7 @@ describe('Equipe da startup (KAN-65)', () => {
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/startups/s1/convites')?.corpo)
       .toEqual({ email: 'rui@exemplo.com', papel: 'COLABORADOR', secoes: ['TRACAO'] })
 
+    await userEvent.click(screen.getByRole('tab', { name: /^Membros/ }))
     const lia = screen.getByText('Lia Colaboradora').closest('li') as HTMLElement
     await userEvent.click(within(lia).getByRole('button', { name: 'Mudar papel' }))
     const escolha = within(lia).getByRole('form', { name: 'Salvar papel de Lia Colaboradora' })

@@ -18,14 +18,19 @@ import { BarraSuperior, MenuLateral } from './Moldura'
 export function AreaLogada() {
   const { estado } = useSessao()
   const [menu, setMenu] = useState(false)
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem('orbit_menu_recolhido') === '1')
+  const alternar = () => {
+    localStorage.setItem('orbit_menu_recolhido', recolhido ? '0' : '1')
+    setRecolhido(!recolhido)
+  }
   if (estado.status !== 'autenticado') return null
   return (
     <div className="flex min-h-svh bg-bg">
-      <MenuLateral aberto={menu} aoNavegar={() => setMenu(false)} />
-      {menu && <button type="button" aria-label="Fechar menu" onClick={() => setMenu(false)} className="fixed inset-0 z-20 bg-overlay lg:hidden" />}
+      <MenuLateral aberto={menu} recolhido={recolhido} aoNavegar={() => setMenu(false)} />
+      {menu && <button type="button" aria-label="Fechar menu" onClick={() => setMenu(false)} className="fixed inset-0 z-20 bg-ink/60 lg:hidden" />}
       <div className="flex min-w-0 flex-1 flex-col">
-        <BarraSuperior aoAbrirMenu={() => setMenu(true)} />
-        <main className="mx-auto w-full max-w-7xl px-4 py-6">
+        <BarraSuperior aoAbrirMenu={() => setMenu(true)} recolhido={recolhido} aoRecolher={alternar} />
+        <main className="mx-auto w-full max-w-[1760px] px-4 pb-10 pt-2 lg:px-6">
           <Outlet />
         </main>
       </div>

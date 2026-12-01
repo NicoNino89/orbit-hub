@@ -28,6 +28,8 @@ export interface Apresentacao {
     site: string | null
     redes: { rede: string; url: string }[]
     temLogotipo: boolean
+    temCapa?: boolean
+    chamada?: string | null
     naoConstituida: boolean
     selo: Selo
   }

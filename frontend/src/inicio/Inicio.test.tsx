@@ -219,4 +219,42 @@ describe('Novo visual (S12)', () => {
     await userEvent.upload(await screen.findByLabelText('Imagem de Empresas'), new File(['x'], 'b.png', { type: 'image/png' }))
     expect(chamadas.some((c) => c.chave === 'PUT /api/v1/admin/banners/b1/imagem')).toBe(true)
   })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-165, KAN-166, KAN-168, KAN-85
+   * Título: Início com editoriais
+   * Objetivo: Ver as edições e os editoriais, filtrar por segmento, favoritar sem recarregar, recolher o menu e trocar o tema.
+   * Decisões: Dez startups em dois segmentos: oito em destaque e duas na grade.
+   */
+  it('mostra edições e editoriais, filtra por segmento, recolhe o menu e troca o tema', async () => {
+    const itens = Array.from({ length: 10 }, (_, n) => ({ ...ITEM, criterios: ['Atua em um dos seus segmentos'],
+      startup: { ...ITEM.startup, id: `s${n}`, nome: `Empresa ${n}`, chamada: n === 9 ? null : `Chamada ${n}`, segmento: n % 2 ? 'Saúde' : 'Agro', temCapa: n === 0 } }))
+    const { chamadas } = abrir('/painel', ['INVESTIDOR'], {
+      'GET /api/v1/catalogo/startups': () => ({ corpo: { lista: 'PERSONALIZADA', verificado: true, comPerfil: true, itens } }),
+      'GET /api/v1/catalogo/edicoes': () => ({ corpo: [{ id: 'e1', titulo: 'Agro digital', descricao: 'Campo conectado', temCapa: true, inicio: '2026-11-01',
+        fim: '2026-12-01', startups: [itens[0].startup] }] }),
+      'PUT /api/v1/catalogo/favoritos/s9': () => ({ status: 204 }),
+    })
+    expect(await screen.findByRole('heading', { name: 'Editoriais de investimento' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Edições temáticas' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Destaque 3' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar Empresa 9 nos favoritos' }))
+    expect(await screen.findByRole('button', { name: 'Tirar Empresa 9 dos favoritos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(chamadas.filter((x) => x.chave === 'GET /api/v1/catalogo/startups')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Saúde' }))
+    expect(screen.getAllByRole('article')).toHaveLength(5)
+    expect(screen.queryByRole('heading', { name: 'Empresas em destaque' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Recolher menu lateral' }))
+    expect(screen.getByRole('button', { name: 'Expandir menu lateral' })).toHaveAttribute('aria-expanded', 'false')
+    expect(localStorage.getItem('orbit_menu_recolhido')).toBe('1')
+    await userEvent.click(screen.getByLabelText('Conta'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Usar tema escuro' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    await userEvent.click(screen.getByRole('button', { name: 'Usar tema claro' }))
+    expect(localStorage.getItem('orbit_tema')).toBe('light')
+  })
 })

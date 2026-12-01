@@ -3,7 +3,7 @@ import { configurarSegundoFator, type ConfiguracaoSegundoFator, type DesafioApi 
 import { ErroApi } from '../api/cliente'
 import { useSessao } from '../sessao/contexto'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -75,7 +75,7 @@ export function EtapaSegundoFator({ desafio, aoVoltar }: { desafio: DesafioApi; 
             Contas da equipe usam um segundo fator. Instale um aplicativo autenticador no celular (Google
             Authenticator, Microsoft Authenticator ou Authy) e gere a chave da sua conta.
           </p>
-          <button type="button" className={CLASSE_BOTAO_PRIMARIO} onClick={() => void gerarChave()}>
+          <button type="button" className={CLASSE_BOTAO_DESTAQUE} onClick={() => void gerarChave()}>
             Gerar a chave
           </button>
         </div>
@@ -95,7 +95,7 @@ export function EtapaSegundoFator({ desafio, aoVoltar }: { desafio: DesafioApi; 
           <Campo rotulo="Código de 6 dígitos" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}"
             maxLength={7} required value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/[^0-9 ]/g, ''))}
             dica="O código muda a cada 30 segundos." />
-          <button type="submit" disabled={enviando || terminal} className={CLASSE_BOTAO_PRIMARIO}>
+          <button type="submit" disabled={enviando || terminal} className={CLASSE_BOTAO_DESTAQUE}>
             {enviando ? 'Conferindo…' : 'Confirmar'}
           </button>
         </form>

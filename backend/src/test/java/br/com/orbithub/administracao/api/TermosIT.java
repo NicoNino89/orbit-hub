@@ -58,18 +58,20 @@ class TermosIT {
      * Cartão Jira: KAN-92
      * Título: Leitura pública
      * Objetivo: Garantir que qualquer visitante lê os documentos vigentes e o histórico.
-     * Decisões: Os seis textos provisórios da migração estão em vigor.
+     * Decisões: Os sete documentos da migração V38 estão em vigor, sem marca de texto provisório.
      */
     @Test
     void visitanteLeDocumentosVigentesEHistorico() throws Exception {
         mvc.perform(get("/api/v1/documentos-legais"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(6)))
+                .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(7)))
+                .andExpect(jsonPath("$[0].conteudo").value(org.hamcrest.Matchers.not(
+                        org.hamcrest.Matchers.containsString("PROVISÓRIO"))))
                 .andExpect(jsonPath("$[0].tipo").value("TERMOS_DE_USO"))
                 .andExpect(jsonPath("$[0].aceite").value("TODOS_NO_ACESSO"));
         mvc.perform(get("/api/v1/documentos-legais/POLITICA_DE_PRIVACIDADE/versoes"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].versao").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
+                .andExpect(jsonPath("$[0].versao").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)));
     }
 
     /**

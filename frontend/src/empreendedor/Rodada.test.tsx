@@ -89,7 +89,10 @@ describe('Rodada de investimento (KAN-59)', () => {
     await userEvent.selectOptions(within(form).getByLabelText('Instrumento'), 'PARTICIPACAO_SOCIETARIA')
     expect(within(form).queryByLabelText('Termos do instrumento')).not.toBeInTheDocument()
     await userEvent.type(within(form).getByLabelText('Valor alvo (R$)'), '1000000')
+    await userEvent.click(screen.getByRole('tab', { name: 'Instrumento' }))
     await userEvent.type(within(form).getByLabelText('Valuation pré-money (R$)'), '8000000')
+    await userEvent.click(screen.getByRole('tab', { name: 'Termos' }))
+    expect(within(form).getByLabelText('Valor alvo (R$)')).toHaveValue('1000000')
     await userEvent.click(within(form).getByRole('button', { name: 'Criar rascunho da rodada' }))
     expect(await screen.findByText('Rascunho da rodada criado.')).toBeInTheDocument()
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/startups/s1/rodadas')?.corpo).toMatchObject({

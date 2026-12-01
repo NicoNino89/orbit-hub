@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ErroApi } from '../api/cliente'
 import { aceitarConvite } from '../api/equipe'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE } from '../ui/estilos'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -57,7 +57,7 @@ export function PaginaConviteEquipe() {
           Senha criada. Ao entrar pela primeira vez, você vai configurar um aplicativo autenticador no celular
           (Google Authenticator, Microsoft Authenticator ou Authy).
         </p>
-        <Link to="/entrar" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>Entrar</Link>
+        <Link to="/entrar" className={`${CLASSE_BOTAO_DESTAQUE} self-start`}>Entrar</Link>
       </MolduraConta>
     )
   }
@@ -81,7 +81,7 @@ export function PaginaConviteEquipe() {
         {erro && erro.codigo !== 'senha_fraca' && Object.keys(erro.campos).length === 0 && (
           <AlertaErro>{erro.message}</AlertaErro>
         )}
-        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_PRIMARIO}>Criar senha</button>
+        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_DESTAQUE}>Criar senha</button>
       </form>
     </MolduraConta>
   )

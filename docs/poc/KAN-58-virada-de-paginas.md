@@ -48,7 +48,7 @@ Componente `Folheador` (`frontend/src/catalogo/Folheador.tsx`), sem dependência
 
 ## 4. Roteiro de aprovação (teste humano)
 
-Abra a página inicial e clique em **Ver a prova de conceito do catálogo**, ou acesse `#/poc-catalogo`.
+A página da prova de conceito (`/poc-catalogo`) foi removida em 30/11/2026. O folheador continua no catálogo: entre na conta, abra **Explorar** e escolha **Página a página**.
 
 1. **Computador:** passe pelas 9 páginas com as setas, depois com ← → e por fim arrastando com o mouse. Use Home e End. Clique num ponto do rodapé.
 2. **Tablet:** deslize para os lados. Gire o aparelho e confira se o layout se ajusta.

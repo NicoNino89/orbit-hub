@@ -93,6 +93,8 @@ describe('Perfil, tese e preferências de investimento (KAN-61, KAN-18, KAN-19)'
     await userEvent.click(await within(form).findByLabelText('Fintech'))
     await userEvent.click(within(form).getByLabelText('Seed'))
     await userEvent.click(within(form).getByLabelText('Tração'))
+    await userEvent.click(screen.getByRole('button', { name: /^Localização/ }))
+    await userEvent.click(within(form).getByRole('button', { name: /^Sudeste/ }))
     await userEvent.click(within(form).getByRole('button', { name: 'Marcar Sudeste' }))
     await userEvent.click(within(form).getByLabelText('Minas Gerais'))
     await userEvent.selectOptions(within(form).getByLabelText('Horizonte de investimento'), 'DE_5_A_8_ANOS')
@@ -158,5 +160,34 @@ describe('Perfil, tese e preferências de investimento (KAN-61, KAN-18, KAN-19)'
     await userEvent.click(screen.getByRole('button', { name: 'Pular por agora' }))
     expect(await screen.findByText(/Você deixou a tese para depois/)).toBeInTheDocument()
     expect(chamadas.some((c) => c.chave === 'POST /api/v1/investidores/onboarding/pulo')).toBe(true)
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-18, KAN-61, KAN-183
+   * Título: Etapas do perfil
+   * Objetivo: Andar pelas etapas e voltar à etapa do campo inválido ao salvar.
+   * Decisões: Nada é enviado enquanto faltar um campo obrigatório; o que foi marcado continua lá.
+   */
+  it('abre a etapa do campo obrigatório e guarda as escolhas', async () => {
+    const { chamadas } = abrir({
+      'GET /api/v1/investidores/perfil': () => ({
+        corpo: { daOrganizacao: false, podeEditar: true, tipoFixo: null, perfil: null, atualizadoPor: null, atualizadoEm: null },
+      }),
+    })
+    const form = await screen.findByRole('form', { name: 'Perfil de investimento' })
+    await userEvent.click(within(form).getByRole('button', { name: 'Continuar' }))
+    expect(within(form).getByRole('heading', { name: 'Forma de atuar' })).toBeInTheDocument()
+    await userEvent.click(await within(form).findByRole('checkbox', { name: 'Mútuo conversível' }))
+    await userEvent.click(screen.getByRole('button', { name: /^Preferências/ }))
+    expect(within(form).getByRole('button', { name: 'Continuar' })).toBeDisabled()
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar perfil' }))
+    expect(within(form).getByRole('heading', { name: 'Investidor' })).toBeInTheDocument()
+    expect(chamadas.some((y) => y.chave === 'PUT /api/v1/investidores/perfil')).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: /^Forma de atuar/ }))
+    expect(within(form).getByRole('checkbox', { name: 'Mútuo conversível' })).toBeChecked()
+    expect(screen.queryByRole('button', { name: 'Resumo' })).toBeNull()
   })
 })

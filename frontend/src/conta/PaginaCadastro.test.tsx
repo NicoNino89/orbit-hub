@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -154,7 +154,7 @@ describe('PaginaCadastro', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 
     expect(await screen.findByRole('heading', { name: 'Conta criada' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar')
   })
 
   /**
@@ -183,5 +183,28 @@ describe('PaginaCadastro', () => {
     expect(await screen.findByText(/um novo link foi enviado/)).toBeInTheDocument()
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/contas/confirmacao/reenvio')?.corpo)
       .toEqual({ email: 'ana@exemplo.com' })
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-12, KAN-181
+   * Título: Mostrar a senha
+   * Objetivo: Mostrar e esconder o que foi digitado no campo de senha.
+   * Decisões: O valor digitado continua o mesmo.
+   */
+  it('mostra e esconde a senha digitada', async () => {
+    simularApi({ 'GET /api/v1/documentos-legais': () => ({ corpo: VIGENTES }) })
+    abrirCadastro()
+    const senha = screen.getByLabelText('Senha')
+    const botao = screen.getByRole('button', { name: 'Mostrar o que foi digitado' })
+    await userEvent.type(senha, 'segredo')
+    expect(senha).toHaveAttribute('type', 'password')
+    await userEvent.click(botao)
+    expect(senha).toHaveAttribute('type', 'text')
+    expect(senha).toHaveValue('segredo')
+    await userEvent.click(botao)
+    expect(senha).toHaveAttribute('type', 'password')
   })
 })

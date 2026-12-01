@@ -8,6 +8,7 @@ import {
 import { opcoesDaLista } from '../api/organizacoes'
 import { FORMATO_DATA_HORA } from '../admin/datas'
 import { ApresentacaoEmPaginas } from '../catalogo/ApresentacaoEmPaginas'
+import { Abas } from '../ui/Navegacao'
 import { AlertaErro, Campo } from '../ui/Campo'
 import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
 
@@ -130,6 +131,7 @@ function DataRoomDaEquipe({ startupId, aoMudar }: { startupId: string; aoMudar: 
  */
 export function ConfidencialDaStartup({ startupId, admin }: { startupId: string; admin: boolean }) {
   const [painel, setPainel] = useState<PainelNivel2 | null>(null)
+  const [parte, setParte] = useState<'acessos' | 'dataroom' | 'historico'>('acessos')
   const [historico, setHistorico] = useState<EventoDeAcesso[]>([])
   const [dias, setDias] = useState<Record<string, string>>({})
   const [erro, setErro] = useState<string | null>(null)
@@ -147,11 +149,15 @@ export function ConfidencialDaStartup({ startupId, admin }: { startupId: string;
   const prazo = (id: string) => (dias[id] ? Number(dias[id]) : null)
   return (
     <section aria-label="Confidencial" className="flex flex-col gap-5 text-sm">
-      <p className="rounded-lg border border-line bg-surface p-3 text-muted">
+      <Abas rotulo="Partes da área confidencial" atual={parte} aoMudar={setParte}
+        itens={[{ id: 'acessos', icone: 'cadeado', titulo: 'Regra e acessos' }, { id: 'dataroom', icone: 'documento', titulo: 'Data Room' },
+          { id: 'historico', icone: 'relogio', titulo: 'Histórico' }]} />
+      {erro && <AlertaErro>{erro}</AlertaErro>}
+      {parte === 'acessos' && <>
+      <p className="text-muted">
         Nenhum investidor vê as informações confidenciais sem a sua liberação, mesmo depois do Match. O acesso termina sozinho no
         prazo, quando a conexão termina, se você bloquear o investidor ou revogar.
       </p>
-      {erro && <AlertaErro>{erro}</AlertaErro>}
       <fieldset className="flex flex-col gap-1">
         <legend className="font-semibold">Regra para liberar</legend>
         {([['TERMO_PLATAFORMA', 'Termo de confidencialidade da plataforma (aceito pelo investidor no cadastro)'],
@@ -164,8 +170,6 @@ export function ConfidencialDaStartup({ startupId, admin }: { startupId: string;
         ))}
         {painel.regra === 'NDA_BILATERAL' && !painel.ndaEnviado && <p className="text-warn">O NDA ainda não foi enviado.</p>}
       </fieldset>
-
-      <DataRoomDaEquipe startupId={startupId} aoMudar={() => recarregar(null)} />
 
       <section aria-label="Acessos ao Nível 2" className="flex flex-col gap-2">
         <h2 className="font-semibold">Investidores com conexão aberta</h2>
@@ -217,8 +221,11 @@ export function ConfidencialDaStartup({ startupId, admin }: { startupId: string;
           ))}
         </ul>
       </section>
+      </>}
 
-      <section aria-label="Histórico de acessos" className="flex flex-col gap-1">
+      {parte === 'dataroom' && <DataRoomDaEquipe startupId={startupId} aoMudar={() => recarregar(null)} />}
+
+      {parte === 'historico' && <section aria-label="Histórico de acessos" className="flex flex-col gap-1">
         <h2 className="font-semibold">Histórico de acessos</h2>
         {historico.length === 0 && <p className="text-muted">Nenhum acesso registrado.</p>}
         <ol className="text-xs text-muted">
@@ -229,7 +236,7 @@ export function ConfidencialDaStartup({ startupId, admin }: { startupId: string;
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
     </section>
   )
 }

@@ -124,15 +124,48 @@ describe('Conexões (S7)', () => {
       'POST /api/v1/conexoes/c1/encerramento': () => ({ corpo: { id: 'c1', situacao: 'ENCERRADA' } }),
       'GET /api/v1/conexoes/c1/historico': () => ({ corpo: [{ de: null, para: 'PENDENTE', por: 'Leo', lado: 'INVESTIDOR', em: '2026-11-25T12:00:00Z' }] }),
     })
-    const grupo = await screen.findByRole('region', { name: 'Match' })
+    const grupo = await screen.findByRole('region', { name: 'Detalhes da conexão' })
+    expect(within(grupo).getByText('Match').closest('li')).toHaveAttribute('aria-current', 'step')
     expect(grupo).toHaveTextContent('Eva · eva@exemplo.com')
     expect(grupo).toHaveTextContent('Aguarda você')
+    await userEvent.click(within(grupo).getByRole('button', { name: 'Andamento' }))
     await userEvent.click(within(grupo).getByRole('button', { name: 'Passar para em análise' }))
     await userEvent.selectOptions(await within(grupo).findByLabelText('Motivo do encerramento com Conecta'), 'OUTRO')
     await userEvent.click(within(grupo).getByRole('button', { name: 'Encerrar' }))
     await userEvent.click(within(grupo).getByRole('button', { name: 'Histórico' }))
-    expect(await screen.findByRole('list', { name: 'Histórico da conexão' })).toHaveTextContent('Pendente por Leo')
+    expect(await screen.findByRole('list', { name: 'Histórico da conexão' })).toHaveTextContent(/Pendente .*por Leo/)
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/conexoes/c1/encerramento')?.corpo).toEqual({ motivo: 'OUTRO' })
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-49, KAN-183
+   * Título: Filtros e texto longo
+   * Objetivo: Filtrar as conexões e abrir a mensagem inteira em uma janela.
+   * Decisões: A faixa mostra os totais; Esc fecha a janela.
+   */
+  it('filtra as conexões e abre a mensagem inteira', async () => {
+    abrir('/conexoes', 'INVESTIDOR', {
+      'GET /api/v1/conexoes': () => ({ corpo: [
+        { ...CONEXAO, investidor: null, aguardaVoce: false, mensagem: 'Texto comprido. '.repeat(20) },
+        { ...CONEXAO, id: 'c2', startup: 'Outra', situacao: 'RECUSADA', aguardaVoce: false, investidor: null },
+      ] }),
+    })
+    const lista = await screen.findByRole('list', { name: 'Minhas conexões' })
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(2)
+    await userEvent.click(screen.getByRole('button', { name: 'Ler tudo: Mensagem' }))
+    expect(screen.getByRole('dialog', { name: 'Mensagem' })).toHaveTextContent('Texto comprido.')
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '1 Finalizadas' }))
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('heading', { name: 'Outra' })).toBeInTheDocument()
+    await userEvent.selectOptions(screen.getByLabelText('Situação'), 'PENDENTE')
+    expect(screen.queryByRole('heading', { name: 'Outra' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '0 Aguardam você' }))
+    expect(screen.getByText('Nenhuma conexão neste filtro.')).toBeInTheDocument()
   })
 
   /**
@@ -169,11 +202,13 @@ describe('Conexões (S7)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Conexões' }))
     const lista = await screen.findByRole('list', { name: 'Manifestações recebidas' })
     expect(lista).toHaveTextContent('Fundo Leo (por Leo)')
-    expect(lista).toHaveTextContent('lidera rodadas')
-    await userEvent.selectOptions(within(lista).getByLabelText('Motivo da recusa (só para a plataforma)'), 'TICKET_INCOMPATIVEL')
-    await userEvent.click(within(lista).getByRole('button', { name: 'Recusar' }))
+    const detalhe = screen.getByRole('region', { name: 'Detalhes da manifestação' })
+    expect(detalhe).toHaveTextContent('lidera rodadas')
+    await userEvent.selectOptions(within(detalhe).getByLabelText('Motivo da recusa (só para a plataforma)'), 'TICKET_INCOMPATIVEL')
+    await userEvent.click(within(detalhe).getByRole('button', { name: 'Recusar' }))
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/conexoes/c1/recusa')?.corpo).toEqual({ motivo: 'TICKET_INCOMPATIVEL' })
-    await userEvent.click(within(lista).getByRole('button', { name: 'Aceitar (Match)' }))
+    await userEvent.click(within(detalhe).getByRole('button', { name: 'Aceitar (Match)' }))
+    await userEvent.click(screen.getByRole('tab', { name: 'Quem pode se conectar' }))
     const bloqueios = screen.getByRole('region', { name: 'Bloqueios' })
     await userEvent.type(within(bloqueios).getByLabelText('E-mail'), 'outro@x.com')
     await userEvent.click(within(bloqueios).getByRole('button', { name: 'Bloquear' }))

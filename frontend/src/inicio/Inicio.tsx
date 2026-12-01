@@ -1,38 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { favoritar, navegarNoCatalogo, SEM_FILTROS, type ItemDoCatalogo, type ListaDoCatalogo } from '../api/catalogo'
+import {
+  type EdicaoNoCatalogo, edicoesVigentes, type ItemDoCatalogo, type ListaDoCatalogo, navegarNoCatalogo, SEM_FILTROS,
+} from '../api/catalogo'
+import { requisitar } from '../api/cliente'
 import { bannersVigentes, capaNoCatalogo, imagemDoBanner, type Banner } from '../api/inicio'
 import { opcoesDaLista } from '../api/organizacoes'
 import { lerPerfil, salvarPerfil, type SituacaoDoPerfil } from '../api/perfilDeInvestimento'
+import { BotaoDeFavorito, CartaoEditorial } from '../catalogo/CartaoEditorial'
 import { useSessao } from '../sessao/contexto'
-import { Alvo, CapaPadrao, FundoDoBanner, Trofeu } from '../ui/Ilustracoes'
+import { Icone, type NomeDoIcone } from '../ui/Icones'
+import { Alvo, CapaPadrao, FundoDoBanner, Grafico, Trofeu } from '../ui/Ilustracoes'
+import { ImagemProtegida } from '../ui/ImagemProtegida'
+
+/** Item do destaque: um banner da equipe ou um editorial, que traz a própria forma de baixar a imagem (KAN-171). */
+type Destaque = Banner & { carregar?: () => Promise<Blob> }
 
 const CARTAO = 'rounded-2xl border border-line bg-surface p-5 shadow-sm'
-
-/**
- * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 22:40
- * Cartão Jira: KAN-170, KAN-171
- * Título: Imagem protegida
- * Objetivo: Baixar uma imagem com o token e mostrá-la por um endereço local.
- * Decisões: Sem imagem (404), devolve nulo e quem chama mostra a ilustração padrão.
- */
-function useImagem(chave: string | null, carregar: () => Promise<Blob>) {
-  const [url, setUrl] = useState<string | null>(null)
-  useEffect(() => {
-    if (!chave) { setUrl(null); return }
-    let ativo = true
-    let endereco: string | null = null
-    carregar().then((b) => {
-      if (!ativo || typeof URL.createObjectURL !== 'function') return
-      endereco = URL.createObjectURL(b)
-      setUrl(endereco)
-    }).catch(() => setUrl(null))
-    return () => { ativo = false; if (endereco) URL.revokeObjectURL(endereco) }
-  }, [chave]) // carregar muda a cada render; a chave identifica a imagem
-  return url
-}
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -45,22 +29,20 @@ function useImagem(chave: string | null, carregar: () => Promise<Blob>) {
  */
 export function CartaoDeOportunidade({ item, aoFavoritar }: { item: ItemDoCatalogo; aoFavoritar?: (favorito: boolean) => void }) {
   const s = item.startup
-  const capa = useImagem(s.temCapa ? `capa-${s.id}` : null, () => capaNoCatalogo(s.id))
   return (
-    <article aria-label={s.nome} className="relative flex h-64 w-60 shrink-0 flex-col justify-end overflow-hidden rounded-2xl bg-fg text-white shadow-md">
+    <article aria-label={s.nome} className="relative flex h-72 w-60 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl bg-ink text-white shadow-md 2xl:w-[calc((100%-3rem)/4)]">
       <div className="absolute inset-0">
-        {capa ? <img src={capa} alt={`Capa da ${s.nome}`} className="h-full w-full object-cover" /> : <CapaPadrao segmento={s.segmento} nome={s.nome} />}
+        <ImagemProtegida chave={s.temCapa ? `capa-${s.id}` : null} carregar={() => capaNoCatalogo(s.id)} alt={`Capa da ${s.nome}`}
+          reserva={<CapaPadrao segmento={s.segmento} nome={s.nome} />} />
       </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
       {item.rodadaAberta && <span className="absolute left-3 top-3 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-on-accent">Rodada aberta</span>}
-      <button type="button" aria-pressed={item.favorito} aria-label={item.favorito ? `Tirar ${s.nome} dos favoritos` : `Salvar ${s.nome} nos favoritos`}
-        onClick={() => { const novo = !item.favorito; void favoritar(s.id, novo).then(() => aoFavoritar?.(novo)) }}
-        className="absolute right-3 top-3 rounded-full bg-white/90 px-2 py-0.5 text-sm text-fg">{item.favorito ? '★' : '☆'}</button>
+      <BotaoDeFavorito item={item} aoFavoritar={aoFavoritar} />
       <Link to={`/catalogo/startups/${s.id}`} className="relative flex flex-col gap-1 p-4">
         <span className="text-lg font-bold leading-tight">{s.nome}</span>
         <span className="line-clamp-2 text-sm text-white/85">{s.chamada ?? s.segmento}</span>
         <span className="mt-1 flex gap-3 text-xs text-white/80">
-          <span>{s.segmento}</span>{s.localizacao && <span>⌖ {s.localizacao}</span>}
+          <span>{s.segmento}</span>{s.localizacao && <span className="flex items-center gap-1"><Icone nome="local" className="h-3.5 w-3.5" />{s.localizacao}</span>}
         </span>
       </Link>
     </article>
@@ -81,9 +63,9 @@ export function Carrossel({ rotulo, children }: { rotulo: string; children: Reac
   const rolar = (lado: number) => trilho.current?.scrollBy?.({ left: lado * 260, behavior: 'smooth' })
   return (
     <div className="relative">
-      <div ref={trilho} role="region" aria-label={rotulo} tabIndex={0} className="flex snap-x gap-4 overflow-x-auto pb-2">{children}</div>
-      <button type="button" aria-label="Anteriores" onClick={() => rolar(-1)} className="absolute -left-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full border border-line bg-surface shadow md:block">‹</button>
-      <button type="button" aria-label="Próximos" onClick={() => rolar(1)} className="absolute -right-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 rounded-full border border-line bg-surface shadow md:block">›</button>
+      <div ref={trilho} role="region" aria-label={rotulo} tabIndex={0} className="flex snap-x gap-4 overflow-x-auto pb-2 [scrollbar-width:none]">{children}</div>
+      <button type="button" aria-label="Anteriores" onClick={() => rolar(-1)} className="absolute -left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 rounded-full border border-line bg-surface text-2xl leading-none shadow-lg md:block">‹</button>
+      <button type="button" aria-label="Próximos" onClick={() => rolar(1)} className="absolute -right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 rounded-full border border-line bg-surface text-2xl leading-none shadow-lg md:block">›</button>
     </div>
   )
 }
@@ -94,10 +76,10 @@ export function Carrossel({ rotulo, children }: { rotulo: string; children: Reac
  * Hora: 22:40
  * Cartão Jira: KAN-171
  * Título: Banner rotativo
- * Objetivo: Mostrar os banners institucionais vigentes, com troca automática, pausa e indicadores.
+ * Objetivo: Mostrar os banners institucionais, as edições e os editoriais, com troca automática, pausa e indicadores.
  * Decisões: Respeita "reduzir movimento"; título com a parte de destaque em âmbar.
  */
-export function BannerRotativo({ banners }: { banners: Banner[] }) {
+export function BannerRotativo({ banners }: { banners: Destaque[] }) {
   const [i, setI] = useState(0)
   const [pausado, setPausado] = useState(false)
   useEffect(() => {
@@ -106,14 +88,17 @@ export function BannerRotativo({ banners }: { banners: Banner[] }) {
     const t = setInterval(() => setI((x) => (x + 1) % banners.length), 7000)
     return () => clearInterval(t)
   }, [banners.length, pausado])
-  const b = banners[i]
-  const imagem = useImagem(b?.temImagem ? `banner-${b.id}` : null, () => imagemDoBanner(b.id))
+  const b = banners[i] ?? banners[0]
   if (!b) return null
   return (
     <section aria-label="Destaques da plataforma" aria-roledescription="carrossel" onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
-      className="relative overflow-hidden rounded-2xl text-white">
-      {imagem ? <img src={imagem} alt={b.textoAlt ?? ''} className="absolute inset-0 h-full w-full object-cover opacity-60" /> : <FundoDoBanner />}
-      <div className="relative flex min-h-56 flex-col justify-center gap-3 p-8">
+      className="relative overflow-hidden rounded-2xl bg-ink text-white">
+      <div className="absolute inset-0">
+        <ImagemProtegida chave={b.temImagem ? `banner-${b.id}` : null} carregar={b.carregar ?? (() => imagemDoBanner(b.id))} alt={b.textoAlt ?? ''}
+          reserva={<FundoDoBanner />} />
+      </div>
+      <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/70 to-transparent" />
+      <div className="relative flex min-h-64 flex-col justify-center gap-3 p-6 pb-10 sm:p-9">
         <h2 className="max-w-xl text-3xl font-bold leading-tight md:text-4xl">{b.titulo}{b.destaque && <> <span className="text-accent">{b.destaque}</span></>}</h2>
         {b.texto && <p className="max-w-xl text-lg text-white/90">{b.texto}</p>}
         {b.botao && b.link && <Link to={b.link} className="self-start rounded-lg bg-accent px-5 py-2 font-semibold text-on-accent">{b.botao} →</Link>}
@@ -176,10 +161,13 @@ export function PainelDoPerfil({ aoMudar }: { aoMudar: () => void }) {
   if (!s) return null
   if (!s.perfil) {
     return (
-      <section aria-label="Seu perfil, seu foco" className={`${CARTAO} flex flex-col gap-3 bg-primary-soft`}>
+      <section aria-label="Seu perfil, seu foco" className="flex flex-col gap-3 rounded-2xl border border-line bg-primary-soft p-5 shadow-sm">
         <div className="flex items-center gap-3"><Alvo /><h2 className="text-xl font-bold">Seu perfil, seu foco</h2></div>
         <p>Defina sua tese de investimento e receba indicações personalizadas de empresas e conteúdos.</p>
-        <Link to="/investidor/onboarding" className="self-start rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary">Definir tese →</Link>
+        <div className="flex items-end justify-between gap-2">
+          <Link to="/investidor/onboarding" className="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary">Definir tese →</Link>
+          <Grafico className="h-16 w-16" />
+        </div>
       </section>
     )
   }
@@ -228,7 +216,7 @@ export function PainelDoPerfil({ aoMudar }: { aoMudar: () => void }) {
  */
 function ChamadaLateral({ b }: { b: Banner }) {
   return (
-    <section aria-label={b.titulo} className="flex items-center gap-4 rounded-2xl bg-fg p-5 text-white">
+    <section aria-label={b.titulo} className="flex items-center gap-4 rounded-2xl bg-ink p-5 text-white">
       <Trofeu className="h-14 w-14 shrink-0" />
       <div className="flex flex-col gap-2">
         <p className="font-semibold">{b.titulo}{b.texto ? ` ${b.texto}` : ''}</p>
@@ -239,60 +227,195 @@ function ChamadaLateral({ b }: { b: Banner }) {
 }
 
 const ABAS: { lista: ListaDoCatalogo; rotulo: string }[] = [{ lista: 'PERSONALIZADA', rotulo: 'Para você' }, { lista: 'NOVAS', rotulo: 'Empresas' }]
+const QUANTOS_EM_DESTAQUE = 8
+const QUANTOS_NO_TOPO = 3
+
+const PASSOS: { icone: NomeDoIcone; titulo: string; texto: string }[] = [
+  { icone: 'livro', titulo: 'Leia o editorial', texto: 'Folheie a apresentação pública da empresa.' },
+  { icone: 'rede', titulo: 'Manifeste interesse', texto: 'A conversa começa quando a startup aceita.' },
+  { icone: 'cadeado', titulo: 'Acesse os dados privados', texto: 'Com a liberação da startup e o termo de confidencialidade.' },
+]
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 22:40
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-85, KAN-168
+ * Título: Baixar a capa da edição
+ * Objetivo: Buscar a imagem da edição temática.
+ * Decisões: Arquivo protegido por login.
+ */
+function capaDaEdicao(id: string) {
+  return requisitar<Blob>(`/api/v1/catalogo/edicoes/${id}/capa`, { comoArquivo: true })
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-171, KAN-85
+ * Título: Destaques do topo
+ * Objetivo: Juntar os banners da equipe, as edições no ar e os primeiros editoriais com capa.
+ * Decisões: Os banners da equipe vêm primeiro. Os editoriais seguem a ordem da lista do investidor, sem patrocínio.
+ */
+function montarDestaques(banners: Banner[], edicoes: EdicaoNoCatalogo[], itens: ItemDoCatalogo[]): Destaque[] {
+  const base = { tipo: 'BANNER', publico: 'TODOS', inicio: '', fim: null, ordem: 0, textoAlt: null, ativo: true } as const
+  return [
+    ...banners.filter((b) => b.tipo === 'BANNER'),
+    ...edicoes.map((e): Destaque => ({ ...base, id: e.id, titulo: 'Edição temática:', destaque: e.titulo, texto: e.descricao, botao: 'Ler a edição',
+      link: `/catalogo/edicoes/${e.id}`, temImagem: e.temCapa, carregar: () => capaDaEdicao(e.id) })),
+    ...itens.filter((i) => i.startup.temCapa).slice(0, QUANTOS_NO_TOPO).map(({ startup: s }): Destaque => ({ ...base, id: s.id, titulo: s.nome,
+      destaque: null, texto: s.chamada ?? s.segmento, botao: 'Ler o editorial', link: `/catalogo/startups/${s.id}`, temImagem: true,
+      carregar: () => capaNoCatalogo(s.id) })),
+  ]
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-85, KAN-168
+ * Título: Prateleira de edições
+ * Objetivo: Mostrar a capa de cada edição temática no ar, como numa banca de revistas.
+ * Decisões: Sem edição no ar, a prateleira não aparece.
+ */
+function PrateleiraDeEdicoes({ edicoes }: { edicoes: EdicaoNoCatalogo[] }) {
+  if (edicoes.length === 0) return null
+  return (
+    <section aria-labelledby="t-edicoes" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <h2 id="t-edicoes" className="flex items-center gap-3 text-xl font-bold"><Icone nome="livro" />Edições temáticas</h2>
+        <Link to="/catalogo/edicoes" className="font-semibold">Ver todas →</Link>
+      </div>
+      <Carrossel rotulo="Edições temáticas">
+        {edicoes.map((e) => (
+          <Link key={e.id} to={`/catalogo/edicoes/${e.id}`} className="relative flex h-52 w-72 shrink-0 snap-start flex-col justify-end overflow-hidden rounded-2xl bg-ink p-4 text-white">
+            <span className="absolute inset-0">
+              <ImagemProtegida chave={e.temCapa ? `edicao-${e.id}` : null} carregar={() => capaDaEdicao(e.id)} alt="" reserva={<FundoDoBanner />} />
+            </span>
+            <span className="absolute inset-0 bg-gradient-to-t from-black/90 to-black/10" />
+            <span className="relative text-lg font-bold leading-tight">{e.titulo}</span>
+            <span className="relative text-sm">{e.startups.length === 1 ? '1 empresa' : `${e.startups.length} empresas`}</span>
+          </Link>
+        ))}
+      </Carrossel>
+    </section>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
  * Cartão Jira: KAN-168
+ * Título: Como funciona
+ * Objetivo: Explicar, em três passos, o caminho do editorial até os dados privados.
+ * Decisões: Usa o fluxo que já existe; as consultorias da referência são da fase 2.
+ */
+function ComoFunciona() {
+  return (
+    <section aria-label="Como funciona" className={`${CARTAO} flex flex-col gap-4`}>
+      <h2 className="text-lg font-bold">Como funciona</h2>
+      <ol className="flex flex-col gap-4">
+        {PASSOS.map((p, n) => (
+          <li key={p.titulo} className="flex items-start gap-3 text-sm">
+            <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary">{n + 1}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2"><Icone nome={p.icone} className="h-5 w-5" /></span>
+            <span><strong className="block">{p.titulo}</strong><span className="text-muted">{p.texto}</span></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-168, KAN-85
  * Título: Página inicial do investidor
- * Objetivo: Reunir banner, abas (Para você, Empresas), carrossel de empresas em destaque, painel do perfil e chamadas.
- * Decisões: Abas de módulos futuros (Investidores, Consultorias, Educação, Tendências) só entram quando existirem.
+ * Objetivo: Reunir o destaque, as abas, os segmentos, as empresas em destaque, as edições, a grade de editoriais e o
+ *           painel lateral.
+ * Decisões: Grade no estilo das plataformas de vídeo. Os segmentos filtram o que já foi carregado. Favoritar muda só
+ *           o cartão, sem recarregar. Abas de módulos futuros só entram quando existirem.
  */
 export function PaginaInicialDoInvestidor() {
   const { papelAtivo, estado } = useSessao()
   const nome = estado.status === 'autenticado' ? estado.usuario.nome.split(' ')[0] : ''
   const [banners, setBanners] = useState<Banner[]>([])
+  const [edicoes, setEdicoes] = useState<EdicaoNoCatalogo[]>([])
   const [aba, setAba] = useState<ListaDoCatalogo>('PERSONALIZADA')
+  const [segmento, setSegmento] = useState<string | null>(null)
   const [itens, setItens] = useState<ItemDoCatalogo[] | null>(null)
   const [versao, setVersao] = useState(0)
   useEffect(() => {
     bannersVigentes(papelAtivo).then(setBanners).catch(() => setBanners([]))
+    edicoesVigentes().then(setEdicoes).catch(() => setEdicoes([]))
   }, [papelAtivo])
   useEffect(() => {
+    let ativo = true
     setItens(null)
-    navegarNoCatalogo(aba, SEM_FILTROS).then((r) => setItens(r.itens.slice(0, 12))).catch(() => setItens([]))
+    setSegmento(null)
+    navegarNoCatalogo(aba, SEM_FILTROS).then((r) => { if (ativo) setItens(r.itens) }).catch(() => { if (ativo) setItens([]) })
+    return () => { ativo = false }
   }, [aba, versao])
-  const principais = banners.filter((b) => b.tipo === 'BANNER')
-  const chamadas = banners.filter((b) => b.tipo === 'CHAMADA')
+
+  const todos = itens ?? []
+  const segmentos = [...new Set(todos.map((i) => i.startup.segmento))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const emDestaque = segmento ? [] : todos.slice(0, QUANTOS_EM_DESTAQUE)
+  const editoriais = segmento ? todos.filter((i) => i.startup.segmento === segmento) : todos.slice(QUANTOS_EM_DESTAQUE)
+  const marcar = (id: string) => (favorito: boolean) =>
+    setItens((atual) => atual?.map((i) => (i.startup.id === id ? { ...i, favorito } : i)) ?? null)
+  const chip = (ativo: boolean) => `shrink-0 rounded-full px-4 py-1.5 font-medium ${ativo ? 'bg-primary text-on-primary' : 'bg-surface-2 hover:bg-line'}`
   return (
-    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="flex min-w-0 flex-col gap-6">
-        <h1 className="font-display text-3xl font-bold tracking-tight">Olá, {nome}</h1>
-        <BannerRotativo banners={principais} />
-        <div role="tablist" aria-label="Seções" className="flex flex-wrap gap-2">
-          {ABAS.map((a) => (
-            <button key={a.lista} type="button" role="tab" aria-selected={aba === a.lista} onClick={() => setAba(a.lista)}
-              className={`rounded-full px-4 py-1.5 font-medium ${aba === a.lista ? 'bg-primary text-on-primary' : 'bg-surface-2'}`}>{a.rotulo}</button>
-          ))}
-        </div>
-        <section aria-labelledby="t-destaques" className="flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <h2 id="t-destaques" className="text-xl font-bold">Empresas em destaque</h2>
-            <Link to="/catalogo" className="font-semibold">Ver todas →</Link>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <h1 className="sr-only">Olá, {nome}</h1>
+        <BannerRotativo banners={montarDestaques(banners, edicoes, todos)} />
+        <div className="sticky top-16 z-10 flex items-center gap-2 overflow-x-auto bg-bg py-2 [scrollbar-width:none]">
+          <div role="tablist" aria-label="Seções" className="flex shrink-0 gap-2">
+            {ABAS.map((a) => (
+              <button key={a.lista} type="button" role="tab" aria-selected={aba === a.lista} onClick={() => { setAba(a.lista); setSegmento(null) }}
+                className={chip(aba === a.lista && !segmento)}>{a.rotulo}</button>
+            ))}
           </div>
-          {itens === null && <p className="text-muted">Carregando…</p>}
-          {itens?.length === 0 && <p className="text-muted">Nenhuma empresa por aqui ainda. Volte em breve ou explore o catálogo.</p>}
-          {itens && itens.length > 0 && (
-            <Carrossel rotulo="Empresas em destaque">
-              {itens.map((i) => <CartaoDeOportunidade key={i.startup.id} item={i} aoFavoritar={() => setVersao((v) => v + 1)} />)}
-            </Carrossel>
+          {segmentos.length > 1 && (
+            <div role="group" aria-label="Segmentos" className="flex shrink-0 gap-2 border-l border-line pl-2">
+              {segmentos.map((s) => (
+                <button key={s} type="button" aria-pressed={segmento === s} onClick={() => setSegmento(segmento === s ? null : s)}
+                  className={chip(segmento === s)}>{s}</button>
+              ))}
+            </div>
           )}
-        </section>
+        </div>
+        {itens === null && <p className="text-muted">Carregando…</p>}
+        {itens?.length === 0 && <p className="text-muted">Nenhuma empresa por aqui ainda. Volte em breve ou explore o catálogo.</p>}
+        {emDestaque.length > 0 && (
+          <section aria-labelledby="t-destaques" className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 id="t-destaques" className="flex items-center gap-3 text-xl font-bold"><Icone nome="startup" />Empresas em destaque</h2>
+              <Link to="/catalogo" className="font-semibold">Ver todas →</Link>
+            </div>
+            <Carrossel rotulo="Empresas em destaque">
+              {emDestaque.map((i) => <CartaoDeOportunidade key={i.startup.id} item={i} aoFavoritar={marcar(i.startup.id)} />)}
+            </Carrossel>
+          </section>
+        )}
+        {!segmento && <PrateleiraDeEdicoes edicoes={edicoes} />}
+        {editoriais.length > 0 && (
+          <section aria-labelledby="t-editoriais" className="flex flex-col gap-4 border-t border-line pt-5">
+            <h2 id="t-editoriais" className="flex items-center gap-3 text-xl font-bold"><Icone nome="livro" />{segmento ?? 'Editoriais de investimento'}</h2>
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-x-4 gap-y-8">
+              {editoriais.map((i) => <CartaoEditorial key={i.startup.id} item={i} aoFavoritar={marcar(i.startup.id)} />)}
+            </div>
+          </section>
+        )}
       </div>
       <aside aria-label="Seu painel" className="flex flex-col gap-4">
         <PainelDoPerfil aoMudar={() => setVersao((v) => v + 1)} />
-        {chamadas.map((b) => <ChamadaLateral key={b.id} b={b} />)}
+        <ComoFunciona />
+        {banners.filter((b) => b.tipo === 'CHAMADA').map((b) => <ChamadaLateral key={b.id} b={b} />)}
       </aside>
     </div>
   )

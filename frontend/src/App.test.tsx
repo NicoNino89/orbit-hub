@@ -38,22 +38,6 @@ describe('App (rotas)', () => {
    * Data: 24/11/2026
    * Hora: 00:40
    * Cartão Jira: KAN-92
-   * Título: Rota da prova de conceito
-   * Objetivo: Garantir que /poc-catalogo abra o catálogo.
-   * Decisões: Endereço sem hash, servido pelo fallback de SPA do nginx.
-   */
-  it('abre a prova de conceito do catálogo em /poc-catalogo', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
-    window.history.pushState({}, '', '/poc-catalogo')
-    render(<App />)
-    expect(screen.getByRole('heading', { name: 'Catálogo com virada de páginas' })).toBeInTheDocument()
-  })
-
-  /**
-   * Autor: Nicholas Bruno Pimentel
-   * Data: 24/11/2026
-   * Hora: 00:40
-   * Cartão Jira: KAN-92
    * Título: Rota dos termos
    * Objetivo: Garantir que /termos abra a página de termos e políticas.
    * Decisões: Basta o título da página; o conteúdo é testado em PaginaTermos.test.

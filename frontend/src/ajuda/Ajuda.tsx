@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import {
   abrirChamado, abrirChamadoPublico, artigosDaAjuda, avaliarChamado, confirmarChamadoPublico, meuChamado, meusChamados, NOMES_DA_SITUACAO_DO_CHAMADO,
@@ -9,9 +9,11 @@ import {
   type Recurso,
 } from '../api/moderacao'
 import { opcoesDaLista } from '../api/organizacoes'
+import { AberturaIlustrada, MolduraPublica } from '../publico/MolduraPublica'
 import { useSessao } from '../sessao/contexto'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { Icone, type NomeDoIcone } from '../ui/Icones'
 
 const CAIXA = 'rounded-md border border-line bg-surface px-3 py-2'
 
@@ -41,63 +43,217 @@ function mensagemDe(e: unknown) {
   return e instanceof Error ? e.message : 'Não foi possível concluir. Tente de novo.'
 }
 
+type Aba = 'perguntas' | 'servicos' | 'atendimento'
+
+const ABAS: { id: Aba; icone: NomeDoIcone; titulo: string; texto: string }[] = [
+  { id: 'perguntas', icone: 'livro', titulo: 'Perguntas frequentes', texto: 'Respostas rápidas sobre a plataforma.' },
+  { id: 'servicos', icone: 'equipe', titulo: 'Serviços', texto: 'Quem atende e em quanto tempo.' },
+  { id: 'atendimento', icone: 'mensagem', titulo: 'Atendimento', texto: 'Conte o que aconteceu.' },
+]
+
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 16:19
- * Cartão Jira: KAN-88, KAN-89
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-88
+ * Título: Ícone do serviço
+ * Objetivo: Escolher o ícone pelo nome do serviço.
+ * Decisões: O catálogo vem da API; um serviço que não combina com nenhum termo usa o ícone de ajuda.
+ */
+function iconeDoServico(nome: string): NomeDoIcone {
+  const termos: [RegExp, NomeDoIcone][] = [
+    [/onboarding|orientação/i, 'explorar'], [/verificação/i, 'equipe'], [/curadoria/i, 'startup'], [/edições/i, 'livro'], [/cadastro/i, 'rede'],
+    [/acesso/i, 'cadeado'], [/disputa/i, 'balanca'], [/denúncia/i, 'bandeira'], [/recurso/i, 'mensagem'], [/titular/i, 'perfil'],
+  ]
+  return termos.find(([termo]) => termo.test(nome))?.[1] ?? 'ajuda'
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-88, KAN-181
+ * Título: Perguntas com resposta ao lado
+ * Objetivo: Escolher uma pergunta na lista e ler a resposta.
+ * Decisões: A resposta troca no mesmo lugar, então a página não cresce ao abrir uma pergunta.
+ */
+function Perguntas({ artigos }: { artigos: Artigo[] }) {
+  const [escolhida, setEscolhida] = useState<string | null>(null)
+  const atual = artigos.find((a) => a.id === escolhida) ?? artigos[0]
+  if (!atual) return null
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,0.800fr)_minmax(0,1fr)]">
+      <ul className="flex flex-col gap-2">
+        {artigos.map((a) => (
+          <li key={a.id}>
+            <button type="button" aria-pressed={a.id === atual.id} aria-controls="resposta-da-ajuda" onClick={() => setEscolhida(a.id)}
+              className={`flex w-full items-center justify-between gap-4 rounded-md border px-5 py-4 text-left font-semibold baixa:py-3 ${
+                a.id === atual.id ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-accent'}`}>
+              {a.titulo}<Icone nome="seta" className="h-5 w-5" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <section id="resposta-da-ajuda" aria-live="polite" aria-label="Resposta" className="rounded-lg border border-line bg-surface p-6 baixa:p-4">
+        <p className="max-w-prose whitespace-pre-line text-lg leading-relaxed baixa:text-base">{atual.conteudo}</p>
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-88, KAN-181
+ * Título: Serviços com detalhe embaixo
+ * Objetivo: Escolher um serviço e ver para quem é, quem presta, o canal e o prazo.
+ * Decisões: Os dez serviços cabem em duas linhas no computador; os detalhes do escolhido aparecem numa faixa só.
+ */
+function Servicos({ servicos }: { servicos: ServicoDaPlataforma[] }) {
+  const [escolhido, setEscolhido] = useState<string | null>(null)
+  const atual = servicos.find((s) => s.codigo === escolhido) ?? servicos[0]
+  if (!atual) return null
+  const detalhes = [['Para quem', atual.publico], ['Quem presta', atual.prestador], ['Canal', atual.canal], ['Prazo', atual.prazo]]
+  return (
+    <div className="flex flex-col gap-3 baixa:gap-2">
+      <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {servicos.map((s) => (
+          <li key={s.codigo}>
+            <button type="button" aria-pressed={s.codigo === atual.codigo} aria-controls="detalhe-do-servico" onClick={() => setEscolhido(s.codigo)}
+              className={`flex h-full w-full items-center gap-3 rounded-md border p-3 text-left text-sm font-semibold leading-snug baixa:p-2 ${
+                s.codigo === atual.codigo ? 'border-accent ring-1 ring-accent' : 'border-line hover:border-accent'}`}>
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-accent text-on-accent lg:hidden xl:flex baixa:h-9 baixa:w-9">
+                <Icone nome={iconeDoServico(s.nome)} className="h-6 w-6" />
+              </span>
+              {s.nome}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <section id="detalhe-do-servico" aria-live="polite" aria-label="Detalhes do serviço" className="rounded-lg bg-ink px-6 py-5 text-white baixa:px-5 baixa:py-3">
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {detalhes.map(([nome, valor]) => (
+            <div key={nome}><dt className="text-sm font-semibold text-accent">{nome}</dt><dd className="leading-snug baixa:text-[15px]">{valor}</dd></div>
+          ))}
+        </dl>
+      </section>
+    </div>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-88, KAN-89, KAN-181
  * Título: Central de ajuda
- * Objetivo: Mostrar, com ou sem login, o catálogo de serviços, os artigos e o caminho para pedir ajuda (chamado com
+ * Objetivo: Mostrar, com ou sem login, a busca, as perguntas, os serviços e o caminho para pedir ajuda (chamado com
  *           conta ou formulário público para quem não consegue entrar).
- * Decisões: Quem está logado vai para "Meus chamados"; quem não está preenche o formulário público.
+ * Decisões: Três abas (setas do teclado trocam de aba), para caber na janela do computador sem rolagem. A busca filtra
+ *           perguntas e serviços, mostra quantos achou e abre a aba que tem resultado. Quem está logado vai para
+ *           "Meus chamados"; quem não está preenche o formulário público. Sem tons pastel.
  */
 export function PaginaAjuda() {
   const { estado } = useSessao()
   const [servicos, setServicos] = useState<ServicoDaPlataforma[]>([])
   const [artigos, setArtigos] = useState<Artigo[]>([])
+  const [busca, setBusca] = useState('')
+  const [aba, setAba] = useState<Aba>('perguntas')
   useEffect(() => {
     servicosDaPlataforma().then(setServicos).catch(() => setServicos([]))
     artigosDaAjuda().then(setArtigos).catch(() => setArtigos([]))
   }, [])
   const logado = estado.status === 'autenticado'
+  const filtrar = (texto: string) => {
+    const termo = texto.trim().toLocaleLowerCase('pt-BR')
+    const combina = (...textos: string[]) => textos.join(' ').toLocaleLowerCase('pt-BR').includes(termo)
+    return {
+      perguntas: artigos.filter((a) => combina(a.titulo, a.conteudo)),
+      servicos: servicos.filter((s) => combina(s.nome, s.publico, s.prestador, s.canal)),
+    }
+  }
+  const achados = filtrar(busca)
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-181
+   * Título: Buscar
+   * Objetivo: Filtrar e abrir a aba que tem resultado.
+   * Decisões: Só troca de aba se a atual ficar vazia e a outra tiver resultado.
+   */
+  function procurar(texto: string) {
+    setBusca(texto)
+    if (!texto.trim()) return
+    const r = filtrar(texto)
+    if (aba !== 'servicos' && r.perguntas.length === 0 && r.servicos.length > 0) setAba('servicos')
+    if (aba !== 'perguntas' && r.servicos.length === 0 && r.perguntas.length > 0) setAba('perguntas')
+    if (aba === 'atendimento' && r.perguntas.length > 0) setAba('perguntas')
+  }
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-181, KAN-183
+   * Título: Trocar de aba pelo teclado
+   * Objetivo: Ir para a aba anterior ou para a próxima com as setas.
+   * Decisões: O foco acompanha a aba aberta, como pede o padrão de abas acessíveis.
+   */
+  function aoTeclar(e: KeyboardEvent<HTMLButtonElement>) {
+    const passo = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+    if (!passo) return
+    e.preventDefault()
+    const nova = ABAS[(ABAS.findIndex((x) => x.id === aba) + passo + ABAS.length) % ABAS.length].id
+    setAba(nova)
+    document.getElementById(`aba-${nova}`)?.focus()
+  }
+
+  const vazia = busca.trim() !== '' && aba !== 'atendimento' && achados[aba].length === 0
   return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-8 px-4 py-10">
-      <header className="flex flex-col gap-2">
-        <Link to={logado ? '/painel' : '/'} className="font-bold tracking-tight">Orbit Hub</Link>
-        <h1 className="font-display text-3xl font-semibold tracking-tight">Central de ajuda</h1>
-        <p className="text-muted">Guias, serviços da plataforma e atendimento.</p>
-      </header>
-      <section aria-labelledby="t-artigos" className="flex flex-col gap-2">
-        <h2 id="t-artigos" className="text-xl font-semibold">Perguntas frequentes</h2>
-        {artigos.map((a) => (
-          <details key={a.id} className={CAIXA}>
-            <summary className="cursor-pointer font-semibold">{a.titulo}</summary>
-            <p className="mt-2 whitespace-pre-line text-sm">{a.conteudo}</p>
-          </details>
-        ))}
-      </section>
-      <section aria-labelledby="t-servicos" className="flex flex-col gap-2">
-        <h2 id="t-servicos" className="text-xl font-semibold">Serviços da plataforma</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead><tr className="border-b border-line"><th className="py-2">Serviço</th><th>Para quem</th><th>Quem presta</th><th>Canal</th><th>Prazo</th></tr></thead>
-            <tbody>
-              {servicos.map((s) => (
-                <tr key={s.codigo} className="border-b border-line align-top">
-                  <td className="py-2 font-semibold">{s.nome}</td><td>{s.publico}</td><td>{s.prestador}</td><td>{s.canal}</td><td>{s.prazo}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <MolduraPublica umaTela logado={logado}>
+      <AberturaIlustrada titulo="Central de" destaque="ajuda" texto="Encontre uma resposta ou fale com a nossa equipe."
+        cartoes={[{ icone: 'ajuda', cor: '#FFC04D' }, { icone: 'mensagem', cor: '#FFFFFF' }, { icone: 'equipe', cor: '#FFFFFF' }]}>
+        <label className="flex w-full max-w-md items-center gap-3 rounded-full bg-white px-5 py-3 text-ink lg:py-2">
+          <Icone nome="busca" className="h-5 w-5" />
+          <input type="search" aria-label="Buscar na ajuda" placeholder="O que você procura?" value={busca} onChange={(e) => procurar(e.target.value)}
+            className="w-full min-w-0 bg-transparent" />
+        </label>
+      </AberturaIlustrada>
+
+      <div className="mx-auto flex w-full max-w-[1304px] flex-col gap-5 px-4 py-6 sm:px-8 lg:flex-[2] xl:px-4 baixa:gap-3 baixa:py-3">
+        <div role="tablist" aria-label="Seções da ajuda" className="grid gap-3 md:grid-cols-3">
+          {ABAS.map((x) => {
+            const total = x.id === 'atendimento' || !busca.trim() ? null : achados[x.id].length
+            return (
+              <button key={x.id} type="button" role="tab" id={`aba-${x.id}`} aria-selected={aba === x.id} aria-controls="painel-da-ajuda" tabIndex={aba === x.id ? 0 : -1}
+                onClick={() => setAba(x.id)} onKeyDown={aoTeclar}
+                className={`flex items-center gap-4 rounded-lg border px-5 py-4 text-left baixa:py-2 ${
+                  aba === x.id ? 'border-accent bg-accent text-on-accent' : 'border-line bg-surface hover:border-accent'}`}>
+                <Icone nome={x.icone} className="h-9 w-9 baixa:h-7 baixa:w-7" />
+                <span className="leading-snug">
+                  <strong className="block text-lg leading-snug baixa:text-base">{x.titulo}{total !== null && ` (${total})`}</strong>{' '}
+                  <span className={`baixa:text-sm ${aba === x.id ? '' : 'text-muted'}`}>{x.texto}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
-      </section>
-      <section aria-labelledby="t-contato" className="flex flex-col gap-2">
-        <h2 id="t-contato" className="text-xl font-semibold">Falar com o atendimento</h2>
-        {logado
-          ? <p>Abra e acompanhe os seus pedidos em <Link to="/ajuda/chamados" className={CLASSE_LINK}>Meus chamados</Link>.</p>
-          : <FormularioPublico />}
-      </section>
-    </main>
+        <div role="tabpanel" id="painel-da-ajuda" aria-labelledby={`aba-${aba}`}>
+          {vazia && <p role="status" className="rounded-lg border border-line bg-surface p-6">Nada encontrado para “{busca.trim()}”. Tente outra palavra ou abra Atendimento.</p>}
+          {aba === 'perguntas' && <Perguntas artigos={achados.perguntas} />}
+          {aba === 'servicos' && <Servicos servicos={achados.servicos} />}
+          {aba === 'atendimento' && (logado ? (
+            <div className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-6">
+              <p className="text-lg">Seus pedidos e as respostas da equipe ficam em Meus chamados.</p>
+              <Link to="/ajuda/chamados" className="rounded-full bg-primary px-6 py-3 font-semibold text-on-primary">Meus chamados</Link>
+            </div>
+          ) : <FormularioPublico />)}
+        </div>
+      </div>
+    </MolduraPublica>
   )
 }
 
@@ -141,20 +297,26 @@ function FormularioPublico() {
 
   if (enviado) return <p role="status">Enviamos um link para {d.email}. Confirme o e-mail para o seu pedido entrar na fila.</p>
   return (
-    <form aria-label="Pedir ajuda sem conta" onSubmit={(e) => void enviar(e)} className="flex flex-col gap-3">
-      <p className="text-sm text-muted">Não consegue entrar? Conte o que aconteceu. Vamos confirmar o seu e-mail antes de atender.</p>
-      <Campo rotulo="Seu nome" value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} />
-      <Campo rotulo="E-mail para resposta" type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} />
-      <label className="flex flex-col gap-1 text-sm font-semibold">Assunto
-        <select value={d.categoria} onChange={(e) => setD({ ...d, categoria: e.target.value })} className={CAIXA}>
-          {categorias.map((c) => <option key={c.codigo} value={c.codigo}>{c.rotulo}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-semibold">O que aconteceu
-        <textarea value={d.descricao} onChange={(e) => setD({ ...d, descricao: e.target.value })} rows={4} className={CAIXA} />
-      </label>
-      {erro && <AlertaErro>{erro}</AlertaErro>}
-      <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Enviar pedido</button>
+    <form aria-label="Pedir ajuda sem conta" onSubmit={(e) => void enviar(e)}
+      className="grid gap-4 rounded-lg border border-line bg-surface p-5 lg:grid-cols-2 lg:gap-x-6 baixa:gap-y-2 baixa:p-4">
+      <p className="text-muted lg:col-span-2 baixa:text-sm">Não consegue entrar? Conte o que aconteceu. Enviaremos um link para confirmar o seu e-mail antes do atendimento.</p>
+      <div className="flex flex-col gap-4 baixa:gap-2">
+        <Campo icone="perfil" rotulo="Seu nome" value={d.nome} onChange={(e) => setD({ ...d, nome: e.target.value })} />
+        <Campo icone="carta" rotulo="E-mail para resposta" type="email" value={d.email} onChange={(e) => setD({ ...d, email: e.target.value })} />
+      </div>
+      <div className="flex flex-col gap-4 baixa:gap-2">
+        <label className="flex flex-col gap-1 font-semibold">Assunto
+          <select value={d.categoria} onChange={(e) => setD({ ...d, categoria: e.target.value })} className="rounded-md border border-line bg-surface px-4 py-3 font-normal baixa:py-2">
+            {categorias.map((c) => <option key={c.codigo} value={c.codigo}>{c.rotulo}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-1 flex-col gap-1 font-semibold">O que aconteceu
+          <textarea value={d.descricao} onChange={(e) => setD({ ...d, descricao: e.target.value })} rows={2}
+            className="flex-1 resize-none rounded-md border border-line bg-surface px-4 py-2 font-normal" />
+        </label>
+      </div>
+      {erro && <div className="lg:col-span-2"><AlertaErro>{erro}</AlertaErro></div>}
+      <button type="submit" className={`${CLASSE_BOTAO_DESTAQUE} lg:col-span-2`}>Enviar pedido</button>
     </form>
   )
 }

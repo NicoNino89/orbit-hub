@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { confirmarNovoEmail } from '../api/conta'
 import { AlertaErro, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE } from '../ui/estilos'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -48,7 +48,7 @@ export function PaginaNovoEmail() {
     return (
       <MolduraConta titulo="E-mail alterado">
         <p role="status">Pronto. A partir de agora, use o novo e-mail para entrar.</p>
-        <Link to="/painel" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>Ir para o painel</Link>
+        <Link to="/painel" className={`${CLASSE_BOTAO_DESTAQUE} self-start`}>Ir para o painel</Link>
       </MolduraConta>
     )
   }

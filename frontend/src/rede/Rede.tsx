@@ -4,6 +4,7 @@ import { requisitar } from '../api/cliente'
 import { NOMES_DA_SITUACAO_DA_CONEXAO, type ConexaoDoPainel } from '../api/catalogo'
 import { AlertaErro } from '../ui/Campo'
 import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { Paginador } from '../ui/Navegacao'
 
 const CARTAO = 'rounded-2xl border border-line bg-surface p-5'
 
@@ -22,11 +23,18 @@ const real = (v: number | null) => (v === null ? '—' : v.toLocaleString('pt-BR
  * Título: Conversa da conexão
  * Objetivo: Mostrar e enviar mensagens entre a startup e o investidor depois do Match.
  * Decisões: Fechada, a conversa fica só leitura; o aviso lembra que documentos confidenciais vão no Data Room.
+ *           Em 30/11/2026: as mensagens ficam em páginas e a conversa abre nas mais recentes. Janela baixa mostra duas por
+ *           página. Só uma mensagem muito longa faz a lista rolar.
  */
 export function ConversaDaConexao({ conexaoId }: { conexaoId: string }) {
   const [c, setC] = useState<Conversa | null>(null)
   const [texto, setTexto] = useState('')
+  const [voltar, setVoltar] = useState(0)
+  const [porPagina] = useState(() => (window.innerHeight < 900 ? 2 : 4))
   const [erro, setErro] = useState<string | null>(null)
+  const mensagens = c?.mensagens ?? []
+  const fim = mensagens.length - voltar * porPagina
+  const total = Math.ceil(mensagens.length / porPagina)
   useEffect(() => {
     requisitar<Conversa>(`/api/v1/conexoes/${conexaoId}/mensagens`).then(setC).catch((e: unknown) => setErro(e instanceof Error ? e.message : 'Falhou.'))
   }, [conexaoId])
@@ -46,22 +54,24 @@ export function ConversaDaConexao({ conexaoId }: { conexaoId: string }) {
     try {
       setC(await requisitar<Conversa>(`/api/v1/conexoes/${conexaoId}/mensagens`, { metodo: 'POST', corpo: { texto } }))
       setTexto('')
+      setVoltar(0)
     } catch (x) {
       setErro(x instanceof Error ? x.message : 'Falhou.')
     }
   }
 
   return (
-    <section aria-label="Conversa" className="flex flex-col gap-2 rounded-xl border border-line p-3">
-      <ol className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+    <section aria-label="Conversa" className="flex flex-col gap-2 rounded-xl border border-line p-3 baixa:gap-1.5 baixa:p-2">
+      <ol aria-label="Mensagens" tabIndex={0} className="flex max-h-72 flex-col gap-2 overflow-y-auto [scrollbar-width:thin] lg:max-h-[clamp(9rem,calc(100svh-38rem),18rem)]">
         {c?.mensagens.length === 0 && <li className="text-sm text-muted">Nenhuma mensagem ainda.</li>}
-        {c?.mensagens.map((m) => (
+        {mensagens.slice(Math.max(0, fim - porPagina), fim).map((m) => (
           <li key={m.em + m.texto} className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${m.minha ? 'self-end bg-primary-soft' : 'self-start bg-surface-2'}`}>
             <span className="block text-xs text-muted">{m.autor} · {new Date(m.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span>
             {m.texto}
           </li>
         ))}
       </ol>
+      <div className="self-center"><Paginador rotulo="Páginas da conversa" pagina={total - 1 - voltar} total={total} aoMudar={(p) => setVoltar(total - 1 - p)} /></div>
       {erro && <AlertaErro>{erro}</AlertaErro>}
       {c?.podeEscrever ? (
         <form aria-label="Nova mensagem" onSubmit={(e) => void enviar(e)} className="flex gap-2">

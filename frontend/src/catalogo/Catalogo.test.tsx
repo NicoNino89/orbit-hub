@@ -69,6 +69,9 @@ describe('Catálogo (S6)', () => {
       'PUT /api/v1/catalogo/descartadas/s1': () => ({ status: 204 }),
     })
     expect(await screen.findByText('Atua em Agronegócio, um dos seus segmentos')).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: 'Grade de startups' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Página a página' }))
+    expect(localStorage.getItem('orbit_catalogo_visao')).toBe('PAGINAS')
     expect(screen.getByText('Página 1 de 2')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }))
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
@@ -144,5 +147,59 @@ describe('Catálogo (S6)', () => {
     expect(chamadas.some((c) => c.chave === 'DELETE /api/v1/catalogo/minhas/HISTORICO')).toBe(true)
     expect(chamadas.some((c) => c.chave === 'DELETE /api/v1/catalogo/descartadas/s3')).toBe(true)
     expect(chamadas.some((c) => c.chave === 'DELETE /api/v1/catalogo/favoritos/s1')).toBe(true)
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-173, KAN-170
+   * Título: Visão lembrada com capa
+   * Objetivo: Abrir na última visão escolhida, com capa, logotipo e chamada na página; voltar para a grade.
+   * Decisões: Capa e logotipo simulados; confere que foram pedidos à API.
+   */
+  it('lembra a visão e mostra a capa e a chamada na página a página', async () => {
+    localStorage.setItem('orbit_catalogo_visao', 'PAGINAS')
+    const startup = { ...cartao('s1', 'Alfa'), temLogotipo: true, temCapa: true, chamada: 'Colheita sem perda' }
+    const { chamadas } = abrir('/catalogo', {
+      'GET /api/v1/catalogo/startups': () => ({ corpo: { ...RESULTADO, itens: [{ ...RESULTADO.itens[0], startup }] } }),
+      'GET /api/v1/catalogo/startups/s1/capa': () => ({ corpo: {} }),
+      'GET /api/v1/catalogo/startups/s1/logotipo': () => ({ corpo: {} }),
+    })
+    expect(await screen.findByText('Colheita sem perda')).toBeInTheDocument()
+    expect(screen.getByText('Página 1 de 1')).toBeInTheDocument()
+    await vi.waitFor(() => {
+      expect(chamadas.some((x) => x.chave === 'GET /api/v1/catalogo/startups/s1/capa')).toBe(true)
+      expect(chamadas.some((x) => x.chave === 'GET /api/v1/catalogo/startups/s1/logotipo')).toBe(true)
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Grade' }))
+    expect(screen.getByRole('link', { name: 'Colheita sem perda' })).toHaveAttribute('href', '/catalogo/startups/s1')
+    expect(localStorage.getItem('orbit_catalogo_visao')).toBe('GRADE')
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-36, KAN-170
+   * Título: Revista da startup
+   * Objetivo: Ver a capa e a chamada no leitor, chegar à página "Dados privados" e ir para a área de acesso.
+   * Decisões: Investidor sem conexão.
+   */
+  it('mostra a revista com capa e leva à área de acesso', async () => {
+    const cabecalho = { id: 's1', nome: 'Alfa', segmento: 'Agro', estagio: 'MVP', localizacao: null, site: null, redes: [], temLogotipo: false,
+      temCapa: true, chamada: 'Colheita sem perda', naoConstituida: false, selo: 'VERIFICADO' }
+    const { chamadas } = abrir('/catalogo/startups/s1', {
+      'GET /api/v1/catalogo/startups/s1': () => ({ corpo: { modo: 'CATALOGO', comoVerificado: true, cabecalho,
+        paginas: [{ id: 'apresentacao', titulo: 'Apresentação', blocos: [] }] } }),
+      'GET /api/v1/catalogo/startups/s1/capa': () => ({ corpo: {} }),
+    })
+    expect(await screen.findByText('Colheita sem perda')).toBeInTheDocument()
+    await vi.waitFor(() => expect(chamadas.some((x) => x.chave === 'GET /api/v1/catalogo/startups/s1/capa')).toBe(true))
+    await userEvent.click(screen.getByRole('button', { name: 'Tela cheia' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Página 2: Dados privados' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver meu acesso' }))
+    expect(screen.getByRole('group', { name: 'Interesse e acesso' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Fechar leitor' })).toHaveAttribute('href', '/catalogo')
   })
 })

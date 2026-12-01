@@ -135,6 +135,7 @@ describe('Rodada e agenda (S9)', () => {
         pedido: 'NENHUM', mensagem: null, criadaEm: amanha, atualizadaEm: amanha, aguardaVoce: true, motivo: null, investidor: null, contatos: [], feitaPor: null }] }),
       'POST /api/v1/conexoes/c1/reunioes': () => ({ status: 201, corpo: {} }),
     })
+    await userEvent.click(await screen.findByRole('button', { name: 'Andamento' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Propor reunião' }))
     const form = screen.getByRole('form', { name: 'Propor reunião' })
     await userEvent.type(within(form).getByLabelText('Link da reunião'), 'https://meet.x/y')

@@ -1,2 +1,7 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+
+/* Janelas de computador com pouca altura (KAN-181): as telas públicas cabem sem barra de rolagem. */
+@custom-variant compacta (@media (min-width: 64rem) and (max-height: 1240px));
+@custom-variant baixa (@media (min-width: 64rem) and (max-height: 820px));
+@custom-variant minima (@media (min-width: 64rem) and (max-height: 700px));

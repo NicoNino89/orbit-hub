@@ -9,6 +9,25 @@ const LISTAS = ['TIPO_INVESTIDOR', 'INSTRUMENTO', 'SEGMENTO', 'ESTAGIO_RODADA', 
 
 const REAIS = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 
+const LISTA = ', '
+const LARGURA_CURTA = 36
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 30/11/2026
+ * Hora: 23:45
+ * Cartão Jira: KAN-20
+ * Título: Resumir a lista
+ * Objetivo: Mostrar o primeiro item e quantos faltam.
+ * Decisões: O texto inteiro aparece ao passar o mouse; a lista completa fica na etapa do formulário. Listas curtas aparecem
+ *           inteiras.
+ */
+function resumir(valor: string) {
+  const itens = valor.split(LISTA)
+  if (itens.length < 2 || valor.length <= LARGURA_CURTA) return valor
+  return `${itens[0]} e mais ${itens.length - 1}`
+}
+
 /**
  * Autor: Nicholas Bruno Pimentel
  * Data: 24/11/2026
@@ -33,7 +52,7 @@ export function ResumoDoPerfil({ perfil }: { perfil: DadosDoPerfil }) {
   }, [])
 
   const nome = (lista: string, codigo: string | null | undefined) => (codigo ? rotulos[lista]?.[codigo] ?? codigo : '')
-  const nomes = (lista: string, codigos: string[] | undefined) => (codigos ?? []).map((c) => nome(lista, c)).join(', ')
+  const nomes = (lista: string, codigos: string[] | undefined) => (codigos ?? []).map((c) => nome(lista, c)).join(LISTA)
   const comp = perfil.complementares
   const linhas: [string, string][] = [
     ['Tipo de investidor', perfil.tipo === 'OUTROS' && perfil.tipoOutro ? perfil.tipoOutro : nome('TIPO_INVESTIDOR', perfil.tipo)],
@@ -44,7 +63,7 @@ export function ResumoDoPerfil({ perfil }: { perfil: DadosDoPerfil }) {
     ['Instrumentos', nomes('INSTRUMENTO', perfil.instrumentos)],
     ['Segmentos', nomes('SEGMENTO', perfil.segmentos)],
     ['Estágios da rodada', nomes('ESTAGIO_RODADA', perfil.estagios)],
-    ['Maturidade do negócio', (perfil.maturidades ?? []).map((m) => NOMES_DA_MATURIDADE[m]).join(', ') || 'Qualquer'],
+    ['Maturidade do negócio', (perfil.maturidades ?? []).map((m) => NOMES_DA_MATURIDADE[m]).join(LISTA) || 'Qualquer'],
     ['Localização', nomes('LOCALIZACAO', perfil.localizacoes)],
     ['Modelos de negócio', nomes('MODELO_NEGOCIO', comp?.modelos)],
     ['Modalidade', nomes('MODALIDADE_INVESTIMENTO', comp?.modalidades)],
@@ -55,11 +74,11 @@ export function ResumoDoPerfil({ perfil }: { perfil: DadosDoPerfil }) {
   ]
 
   return (
-    <dl aria-label="Resumo do perfil de investimento" className="grid gap-x-6 gap-y-2 rounded-lg border border-line bg-surface p-5 text-sm sm:grid-cols-[max-content_1fr]">
+    <dl aria-label="Resumo do perfil de investimento" className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 baixa:gap-1.5">
       {linhas.filter(([, valor]) => valor).map(([rotulo, valor]) => (
-        <div key={rotulo} className="contents">
-          <dt className="font-semibold">{rotulo}</dt>
-          <dd className="text-muted">{valor}</dd>
+        <div key={rotulo} className="min-w-0 rounded-md border border-line px-3 py-2 leading-snug baixa:px-2.5 baixa:py-1.5 baixa:leading-tight">
+          <dt className="truncate text-[13px] font-semibold text-muted baixa:text-xs" title={rotulo}>{rotulo}</dt>
+          <dd title={valor} className="line-clamp-2">{resumir(valor)}</dd>
         </div>
       ))}
     </dl>

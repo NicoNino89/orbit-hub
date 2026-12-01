@@ -253,7 +253,8 @@ public class ApresentacaoService {
                 mostra || publico(VisibilidadeDaStartup.Extra.SITE.name(), vis) ? c.site() : null,
                 mostra || publico(VisibilidadeDaStartup.Extra.REDES_SOCIAIS.name(), vis)
                         ? c.redes().entrySet().stream().map(e -> new Rede(e.getKey().name(), e.getValue())).toList() : List.of(),
-                s.getLogotipoChave() != null, !s.constituida(), verificacoes.selo(SujeitoDaVerificacao.STARTUP, s.getId()));
+                s.getLogotipoChave() != null, s.temCapa(), s.getChamada(), !s.constituida(),
+                verificacoes.selo(SujeitoDaVerificacao.STARTUP, s.getId()));
         return new Apresentacao(modo, verificado, cabecalho, paginas);
     }
 
@@ -483,7 +484,8 @@ public class ApresentacaoService {
      * Decisões: Localização, site e redes nulos ou vazios quando confidenciais.
      */
     public record Cabecalho(UUID id, String nome, String segmento, String estagio, String localizacao, String site,
-                            List<Rede> redes, boolean temLogotipo, boolean naoConstituida, Selo selo) {
+                            List<Rede> redes, boolean temLogotipo, boolean temCapa, String chamada,
+                            boolean naoConstituida, Selo selo) {
     }
 
     public record Rede(String rede, String url) {

@@ -5,11 +5,18 @@ import {
   acaoNaRodada, criarRodada, editarRodada, encerrarRodada, NOMES_DA_SITUACAO_DA_RODADA, type ResultadoDaRodada, type Rodada,
   rodadasDaStartup, type TermoDoCatalogo, termosDasRodadas, termosDoInstrumento, type TermosDaRodada,
 } from '../api/rodadas'
+import { AvisoFlutuante } from '../ui/AvisoFlutuante'
 import { AlertaErro, Campo } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { diaBr, usePaginas } from '../ui/formulario'
+import { Icone, type NomeDoIcone } from '../ui/Icones'
+import { Abas, Paginador } from '../ui/Navegacao'
+import { Selecao } from '../ui/Selecao'
+import { CLASSE_BOTAO_CONTORNO, CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
 
 type Opcao = { codigo: string; rotulo: string }
 const VAZIA: TermosDaRodada = { estagio: null, instrumento: null, valorAlvo: null, valorMinimo: null, valorMaximo: null, prazo: null, especificos: {} }
+
+type ParteDaRodada = 'termos' | 'instrumento' | 'conducao' | 'anteriores'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -30,6 +37,8 @@ export function PainelDeRodada({ startupId, admin, constituida }: { startupId: s
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
+  const [parte, setParte] = useState<ParteDaRodada>('termos')
+  const encerradas = usePaginas((rodadas ?? []).filter((r) => r.situacao === 'ENCERRADA'), 4)
 
   useEffect(() => {
     let ativo = true
@@ -66,53 +75,80 @@ export function PainelDeRodada({ startupId, admin, constituida }: { startupId: s
   }, [])
 
   if (!constituida) {
-    return <p className="rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">Cadastre o CNPJ da startup nos dados cadastrais para abrir uma rodada. Sem pessoa jurídica, nenhum instrumento de investimento funciona.</p>
+    return (
+      <div className="flex flex-col items-center justify-center gap-4 text-center lg:flex-1">
+        <span className="flex h-20 w-20 items-center justify-center rounded-lg bg-accent text-on-accent"><Icone nome="aperto" className="h-12 w-12" /></span>
+        <h2 className="font-display text-2xl font-bold">Falta o CNPJ</h2>
+        <p className="max-w-lg text-muted">Cadastre o CNPJ da startup nos dados cadastrais para abrir uma rodada. Sem pessoa jurídica, nenhum instrumento de investimento funciona.</p>
+      </div>
+    )
   }
   if (!rodadas) return erro ? <AlertaErro>{erro}</AlertaErro> : <p className="text-muted">Carregando rodadas…</p>
   const atual = rodadas.find((r) => r.situacao !== 'ENCERRADA') ?? null
-  const anteriores = rodadas.filter((r) => r.situacao === 'ENCERRADA')
   const nome = (lista: Opcao[], codigo: string | null) => lista.find((o) => o.codigo === codigo)?.rotulo ?? codigo ?? '—'
 
-  return (
-    <section aria-label="Rodada de investimento" className="flex flex-col gap-4">
-      <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">
-        A rodada é a fonte única dos termos de captação. Valuation e termos do instrumento são Nível 2, e os dados gerais só aparecem
-        para investidores verificados. Rodada e intenções não representam compromisso de investimento.
-      </p>
-      {erro && <AlertaErro>{erro}</AlertaErro>}
-      {aviso && <p role="status" className="rounded-md bg-ok-soft px-3 py-2 text-sm text-ok">{aviso}</p>}
+  const temAnteriores = rodadas.some((r) => r.situacao === 'ENCERRADA')
+  const podeEditar = admin && atual?.situacao !== 'EM_NEGOCIACAO'
+  const emConducao = atual !== null && atual.situacao !== 'RASCUNHO'
+  const abas: { id: ParteDaRodada; icone: NomeDoIcone; titulo: string }[] = [
+    { id: 'termos', icone: 'carteira', titulo: 'Termos' },
+    ...(atual || admin ? [{ id: 'instrumento', icone: 'cadeado', titulo: 'Instrumento' } as const] : []),
+    ...(emConducao ? [{ id: 'conducao', icone: 'rede', titulo: 'Condução' } as const] : []),
+    ...(temAnteriores ? [{ id: 'anteriores', icone: 'relogio', titulo: 'Anteriores' } as const] : []),
+  ]
+  const aberta = abas.some((a) => a.id === parte) ? parte : 'termos'
+  const nosTermos = aberta === 'termos' || aberta === 'instrumento'
 
-      {atual ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded bg-surface-2 px-2 py-0.5 text-xs font-semibold">{NOMES_DA_SITUACAO_DA_RODADA[atual.situacao]}</span>
-            {atual.situacao !== 'RASCUNHO' && atual.semLider && <span className="text-muted">Rodada sem líder definido</span>}
+  return (
+    <section aria-label="Rodada de investimento" className="flex flex-col gap-4 lg:flex-1 baixa:gap-2">
+      <AvisoFlutuante erro={erro} aviso={aviso} aoFechar={() => { setErro(null); setAviso(null) }} />
+      {atual && (
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="rounded-full bg-ink px-4 py-1.5 text-sm font-semibold text-white">{NOMES_DA_SITUACAO_DA_RODADA[atual.situacao]}</span>
+            {emConducao && atual.semLider && <span className="text-sm text-muted">Rodada sem líder definido</span>}
           </p>
-          {admin && atual.situacao !== 'EM_NEGOCIACAO' ? (
-            <FormularioDaRodada key={atual.atualizadaEm} inicial={atual} catalogo={catalogo} estagios={estagios} instrumentos={instrumentos}
-              rotulo="Salvar termos" aoSalvar={(t) => agir(() => editarRodada(atual.id, t), 'Termos salvos.')} />
-          ) : (
-            <ResumoDaRodada rodada={atual} catalogo={catalogo} estagio={nome(estagios, atual.estagio)} instrumento={nome(instrumentos, atual.instrumento)} />
-          )}
           {admin && <AcoesDaRodada key={atual.situacao} rodada={atual} agir={agir} />}
-          {atual.situacao !== 'RASCUNHO' && <ConducaoDaRodada rodadaId={atual.id} startupId={startupId} admin={admin} />}
         </div>
-      ) : admin ? (
-        <div className="flex flex-col gap-2">
-          <h2 className="font-semibold">Nova rodada</h2>
-          <FormularioDaRodada inicial={VAZIA} catalogo={catalogo} estagios={estagios} instrumentos={instrumentos}
+      )}
+      <Abas rotulo="Partes da rodada" itens={abas} atual={aberta} aoMudar={setParte} />
+      {nosTermos && (
+        <p className="text-[13px] leading-snug text-muted">
+          {aberta === 'termos'
+            ? 'Só investidores verificados veem os dados gerais. Rodada e intenções não representam compromisso de investimento.'
+            : 'O valuation e os termos do instrumento são confidenciais (Nível 2).'}
+        </p>
+      )}
+
+      {atual && !podeEditar && nosTermos && (
+        <ResumoDaRodada parte={aberta} rodada={atual} catalogo={catalogo} estagio={nome(estagios, atual.estagio)} instrumento={nome(instrumentos, atual.instrumento)} />
+      )}
+      {atual && podeEditar && (
+        <div hidden={!nosTermos} className={nosTermos ? 'lg:flex lg:flex-1' : ''}>
+          <FormularioDaRodada key={atual.atualizadaEm} parte={aberta} inicial={atual} catalogo={catalogo} estagios={estagios} instrumentos={instrumentos}
+            rotulo="Salvar termos" aoSalvar={(t) => agir(() => editarRodada(atual.id, t), 'Termos salvos.')} />
+        </div>
+      )}
+      {!atual && admin && (
+        <div hidden={!nosTermos} className={nosTermos ? 'lg:flex lg:flex-1' : ''}>
+          <FormularioDaRodada parte={aberta} inicial={VAZIA} catalogo={catalogo} estagios={estagios} instrumentos={instrumentos}
             rotulo="Criar rascunho da rodada" aoSalvar={(t) => agir(() => criarRodada(startupId, t), 'Rascunho da rodada criado.')} />
         </div>
-      ) : <p className="text-sm text-muted">Sem rodada em andamento.</p>}
+      )}
+      {!atual && !admin && nosTermos && <p className="text-muted">Sem rodada em andamento.</p>}
 
-      {anteriores.length > 0 && (
-        <section aria-label="Rodadas anteriores" className="flex flex-col gap-1 text-sm">
-          <h2 className="font-semibold">Rodadas anteriores</h2>
-          <ul className="flex flex-col gap-1 text-muted">
-            {anteriores.map((r) => (
-              <li key={r.id}>{nome(estagios, r.estagio)} · {nome(instrumentos, r.instrumento)} · {r.resultado === 'CONCLUIDA' ? 'Concluída' : 'Cancelada'}</li>
+      {aberta === 'conducao' && atual && <ConducaoDaRodada rodadaId={atual.id} startupId={startupId} admin={admin} />}
+
+      {temAnteriores && (
+        <section aria-label="Rodadas anteriores" hidden={aberta !== 'anteriores'}>
+          <ul className="grid gap-3 sm:grid-cols-2 baixa:gap-2">
+            {encerradas.visiveis.map((r) => (
+              <li key={r.id} className="rounded-md border border-line p-4 leading-snug baixa:p-3">
+                {nome(estagios, r.estagio)} · {nome(instrumentos, r.instrumento)} · {r.resultado === 'CONCLUIDA' ? 'Concluída' : 'Cancelada'}
+              </li>
             ))}
           </ul>
+          <div className="mt-3 flex justify-end"><Paginador rotulo="Páginas de rodadas" pagina={encerradas.pagina} total={encerradas.total} aoMudar={encerradas.setPagina} /></div>
         </section>
       )}
     </section>
@@ -127,8 +163,10 @@ export function PainelDeRodada({ startupId, admin, constituida }: { startupId: s
  * Título: Formulário da rodada
  * Objetivo: Editar os termos comuns e os específicos do instrumento escolhido.
  * Decisões: Os termos específicos mudam com o instrumento; os de outro instrumento são descartados ao trocar.
+ *           As duas partes são um formulário só: trocar de aba não perde o que foi digitado.
  */
-function FormularioDaRodada({ inicial, catalogo, estagios, instrumentos, rotulo, aoSalvar }: {
+function FormularioDaRodada({ parte, inicial, catalogo, estagios, instrumentos, rotulo, aoSalvar }: {
+  parte: ParteDaRodada
   inicial: TermosDaRodada
   catalogo: TermoDoCatalogo[]
   estagios: Opcao[]
@@ -140,45 +178,37 @@ function FormularioDaRodada({ inicial, catalogo, estagios, instrumentos, rotulo,
   const termos = termosDoInstrumento(catalogo, t.instrumento)
   const numero = (v: string) => (v.trim() === '' ? null : Number(v.replace(',', '.')))
   return (
-    <form aria-label="Termos da rodada" className="flex flex-col gap-3"
+    <form aria-label="Termos da rodada" className="flex min-w-0 flex-1 flex-col gap-4 baixa:gap-2"
       onSubmit={(e) => {
         e.preventDefault()
         const especificos = Object.fromEntries(termos.map((x) => [x.termo, t.especificos[x.termo] ?? '']).filter(([, v]) => v !== ''))
         void aoSalvar({ ...t, especificos })
       }}>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold">Estágio da rodada</span>
-          <select value={t.estagio ?? ''} onChange={(e) => setT({ ...t, estagio: e.target.value || null })} className="rounded-md border border-line bg-surface px-3 py-2">
-            <option value="">Escolha</option>
-            {estagios.map((o) => <option key={o.codigo} value={o.codigo}>{o.rotulo}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold">Instrumento</span>
-          <select value={t.instrumento ?? ''} onChange={(e) => setT({ ...t, instrumento: e.target.value || null, especificos: {} })}
-            className="rounded-md border border-line bg-surface px-3 py-2">
-            <option value="">Escolha</option>
-            {instrumentos.map((o) => <option key={o.codigo} value={o.codigo}>{o.rotulo}</option>)}
-          </select>
-        </label>
+      <div className="lg:flex-1">
+        <div hidden={parte !== 'termos'}>
+          <div className="grid gap-4 sm:grid-cols-2 baixa:gap-y-2">
+            <Selecao icone="raio" rotulo="Estágio da rodada" opcoes={estagios} value={t.estagio ?? ''} onChange={(e) => setT({ ...t, estagio: e.target.value || null })} />
+            <Selecao icone="documento" rotulo="Instrumento" opcoes={instrumentos} value={t.instrumento ?? ''}
+              onChange={(e) => setT({ ...t, instrumento: e.target.value || null, especificos: {} })} />
+            <Campo icone="carteira" rotulo="Valor alvo (R$)" inputMode="decimal" value={t.valorAlvo ?? ''} onChange={(e) => setT({ ...t, valorAlvo: numero(e.target.value) })} />
+            <Campo icone="agenda" rotulo="Prazo da captação" type="date" value={t.prazo ?? ''} onChange={(e) => setT({ ...t, prazo: e.target.value || null })} />
+            <Campo icone="barras" rotulo="Valor mínimo (R$)" inputMode="decimal" value={t.valorMinimo ?? ''} onChange={(e) => setT({ ...t, valorMinimo: numero(e.target.value) })} />
+            <Campo icone="barras" rotulo="Valor máximo (R$)" inputMode="decimal" value={t.valorMaximo ?? ''} onChange={(e) => setT({ ...t, valorMaximo: numero(e.target.value) })} />
+          </div>
+        </div>
+        <div hidden={parte !== 'instrumento'}>
+          {termos.length === 0 && <p className="rounded-md border border-line p-5 text-muted">Escolha o instrumento em Termos para ver os campos dele.</p>}
+          <div className="grid gap-4 sm:grid-cols-2 baixa:gap-y-2">
+            {termos.map((x) => (
+              <Campo key={x.termo} icone="cadeado" rotulo={x.rotulo} value={t.especificos[x.termo] ?? ''} inputMode={x.tipo === 'TEXTO' ? undefined : 'decimal'}
+                onChange={(e) => setT({ ...t, especificos: { ...t.especificos, [x.termo]: e.target.value } })} />
+            ))}
+          </div>
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo rotulo="Valor alvo (R$)" inputMode="decimal" value={t.valorAlvo ?? ''} onChange={(e) => setT({ ...t, valorAlvo: numero(e.target.value) })} />
-        <Campo rotulo="Valor mínimo (R$)" inputMode="decimal" value={t.valorMinimo ?? ''} onChange={(e) => setT({ ...t, valorMinimo: numero(e.target.value) })} />
-        <Campo rotulo="Valor máximo (R$)" inputMode="decimal" value={t.valorMaximo ?? ''} onChange={(e) => setT({ ...t, valorMaximo: numero(e.target.value) })} />
+      <div className="flex justify-end border-t border-line pt-4 baixa:pt-2">
+        <button type="submit" className={CLASSE_BOTAO_DESTAQUE}>{rotulo}</button>
       </div>
-      <Campo rotulo="Prazo da captação" type="date" value={t.prazo ?? ''} onChange={(e) => setT({ ...t, prazo: e.target.value || null })} />
-      {termos.length > 0 && (
-        <fieldset className="flex flex-col gap-3 rounded-md border border-line p-3">
-          <legend className="px-1 text-sm font-semibold">Termos do instrumento (Nível 2)</legend>
-          {termos.map((x) => (
-            <Campo key={x.termo} rotulo={x.rotulo} value={t.especificos[x.termo] ?? ''} inputMode={x.tipo === 'TEXTO' ? undefined : 'decimal'}
-              onChange={(e) => setT({ ...t, especificos: { ...t.especificos, [x.termo]: e.target.value } })} />
-          ))}
-        </fieldset>
-      )}
-      <button type="submit" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>{rotulo}</button>
     </form>
   )
 }
@@ -192,16 +222,19 @@ function FormularioDaRodada({ inicial, catalogo, estagios, instrumentos, rotulo,
  * Objetivo: Mostrar os termos da rodada para quem só acompanha (ou durante a negociação).
  * Decisões: Valores em reais.
  */
-function ResumoDaRodada({ rodada, catalogo, estagio, instrumento }: { rodada: Rodada; catalogo: TermoDoCatalogo[]; estagio: string; instrumento: string }) {
+function ResumoDaRodada({ parte, rodada, catalogo, estagio, instrumento }: { parte: ParteDaRodada; rodada: Rodada; catalogo: TermoDoCatalogo[]; estagio: string; instrumento: string }) {
   const reais = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }))
+  const gerais = [
+    ['Estágio', estagio], ['Instrumento', instrumento],
+    ['Alvo, mínimo e máximo', `${reais(rodada.valorAlvo)} · ${reais(rodada.valorMinimo)} · ${reais(rodada.valorMaximo)}`], ['Prazo', diaBr(rodada.prazo)],
+  ]
+  const especificos = termosDoInstrumento(catalogo, rodada.instrumento).map((x) => [x.rotulo, rodada.especificos[x.termo] ?? '—'])
   return (
-    <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-2">
-      <dt className="font-semibold">Estágio</dt><dd>{estagio}</dd>
-      <dt className="font-semibold">Instrumento</dt><dd>{instrumento}</dd>
-      <dt className="font-semibold">Alvo, mínimo e máximo</dt><dd>{reais(rodada.valorAlvo)} · {reais(rodada.valorMinimo)} · {reais(rodada.valorMaximo)}</dd>
-      <dt className="font-semibold">Prazo</dt><dd>{rodada.prazo ?? '—'}</dd>
-      {termosDoInstrumento(catalogo, rodada.instrumento).map((x) => (
-        <div key={x.termo} className="contents"><dt className="font-semibold">{x.rotulo}</dt><dd>{rodada.especificos[x.termo] ?? '—'}</dd></div>
+    <dl className="grid gap-3 sm:grid-cols-2 baixa:gap-2">
+      {[...gerais.map((x) => [...x, 'termos']), ...especificos.map((x) => [...x, 'instrumento'])].map(([rotulo, valor, onde]) => (
+        <div key={rotulo} hidden={onde !== parte} className={onde === parte ? 'rounded-md border border-line px-4 py-3 baixa:py-2' : ''}>
+          <dt className="text-[13px] font-semibold text-muted">{rotulo}</dt><dd>{valor}</dd>
+        </div>
       ))}
     </dl>
   )
@@ -221,28 +254,21 @@ function AcoesDaRodada({ rodada, agir }: { rodada: Rodada; agir: (acao: () => Pr
   const [resultado, setResultado] = useState<ResultadoDaRodada>(rodada.situacao === 'RASCUNHO' ? 'CANCELADA' : 'CONCLUIDA')
   const [motivo, setMotivo] = useState('')
   return (
-    <div className="flex flex-col gap-2 border-t border-line pt-3 text-sm">
-      <div className="flex flex-wrap gap-3">
-        {rodada.situacao === 'RASCUNHO' && (
-          <button type="button" className={CLASSE_BOTAO_PRIMARIO} onClick={() => void agir(() => acaoNaRodada(rodada.id, 'abertura'), 'Rodada aberta.')}>Abrir rodada</button>
-        )}
-        {rodada.situacao === 'ABERTA' && (
-          <button type="button" className={CLASSE_LINK} onClick={() => void agir(() => acaoNaRodada(rodada.id, 'negociacao'), 'Rodada em negociação.')}>Marcar em negociação</button>
-        )}
-        {!encerrando && <button type="button" className={CLASSE_LINK} onClick={() => setEncerrando(true)}>Encerrar rodada</button>}
-      </div>
+    <div className="relative flex flex-wrap items-center gap-2 text-sm">
+      {rodada.situacao === 'RASCUNHO' && (
+        <button type="button" className={CLASSE_BOTAO_DESTAQUE} onClick={() => void agir(() => acaoNaRodada(rodada.id, 'abertura'), 'Rodada aberta.')}>Abrir rodada</button>
+      )}
+      {rodada.situacao === 'ABERTA' && (
+        <button type="button" className={CLASSE_BOTAO_CONTORNO} onClick={() => void agir(() => acaoNaRodada(rodada.id, 'negociacao'), 'Rodada em negociação.')}>Marcar em negociação</button>
+      )}
+      {!encerrando && <button type="button" className={CLASSE_BOTAO_CONTORNO} onClick={() => setEncerrando(true)}>Encerrar rodada</button>}
       {encerrando && (
-        <div role="group" aria-label="Encerrar rodada" className="flex flex-col gap-2 rounded-md border border-line p-3">
-          <label className="flex flex-col gap-1">
-            <span className="font-semibold">Resultado</span>
-            <select value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoDaRodada)} className="self-start rounded-md border border-line bg-surface px-3 py-2">
-              {rodada.situacao !== 'RASCUNHO' && <option value="CONCLUIDA">Concluída</option>}
-              <option value="CANCELADA">Cancelada</option>
-            </select>
-          </label>
+        <div role="group" aria-label="Encerrar rodada" className="absolute right-0 top-0 z-20 flex w-72 flex-col gap-3 rounded-lg border border-line bg-surface p-4 shadow-lg sm:w-80">
+          <Selecao vazio={null} rotulo="Resultado" value={resultado} onChange={(e) => setResultado(e.target.value as ResultadoDaRodada)}
+            opcoes={[...(rodada.situacao !== 'RASCUNHO' ? [{ codigo: 'CONCLUIDA', rotulo: 'Concluída' }] : []), { codigo: 'CANCELADA', rotulo: 'Cancelada' }]} />
           <Campo rotulo="Motivo (opcional)" value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={250} />
-          <div className="flex gap-3">
-            <button type="button" className="rounded-md bg-crit px-3 py-1 font-semibold text-white"
+          <div className="flex items-center gap-3">
+            <button type="button" className="rounded-md bg-crit px-3 py-2 font-semibold text-white"
               onClick={() => void agir(() => encerrarRodada(rodada.id, resultado, motivo), 'Rodada encerrada.')}>Confirmar encerramento</button>
             <button type="button" className={CLASSE_LINK} onClick={() => setEncerrando(false)}>Cancelar</button>
           </div>

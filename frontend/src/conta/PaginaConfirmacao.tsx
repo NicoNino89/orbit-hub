@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { confirmarEmail, reenviarConfirmacao } from '../api/contas'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE } from '../ui/estilos'
 
 type Estado = 'confirmando' | 'confirmado' | 'falhou'
 
@@ -44,7 +44,7 @@ export function PaginaConfirmacao() {
     return (
       <MolduraConta titulo="E-mail confirmado">
         <p role="status">Sua conta está ativa. Entre para começar.</p>
-        <Link to="/entrar" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>Entrar</Link>
+        <Link to="/entrar" className={`${CLASSE_BOTAO_DESTAQUE} self-start`}>Entrar</Link>
       </MolduraConta>
     )
   }
@@ -88,7 +88,7 @@ function LinkInvalido() {
         <form onSubmit={reenviar} className="flex flex-col gap-4">
           <Campo rotulo="E-mail da conta" type="email" autoComplete="email" required value={email}
             onChange={(e) => setEmail(e.target.value)} />
-          <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Enviar novo link</button>
+          <button type="submit" className={CLASSE_BOTAO_DESTAQUE}>Enviar novo link</button>
         </form>
       )}
     </MolduraConta>

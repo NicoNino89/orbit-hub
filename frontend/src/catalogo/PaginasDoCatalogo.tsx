@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Denunciar } from '../ajuda/Denunciar'
 import {
@@ -6,6 +6,7 @@ import {
   logotipoNoCatalogo, marcacoesDaStartup,
 } from '../api/catalogo'
 import { requisitar } from '../api/cliente'
+import { capaNoCatalogo } from '../api/inicio'
 import { PainelDeInteresse } from '../conexoes/Conexoes'
 import { AreaConfidencial } from '../dataroom/Nivel2'
 import { RodadaDoInvestidor } from '../rodada/Conducao'
@@ -22,13 +23,16 @@ import { ApresentacaoEmPaginas } from './ApresentacaoEmPaginas'
  * Título: Startup no catálogo
  * Objetivo: Mostrar a apresentação de uma startup publicada a quem navega no catálogo.
  * Decisões: Só com login (rota protegida). Os dados da rodada dependem do selo do investidor (servidor). Botões de
- *           favoritar e descartar (KAN-41, KAN-44), sem aviso ao empreendedor.
+ *           favoritar e descartar (KAN-41, KAN-44), sem aviso ao empreendedor. A revista vem primeiro; o interesse e
+ *           a área confidencial ficam juntos logo abaixo, para onde leva a página "Dados privados".
  */
 export function PaginaStartupNoCatalogo() {
   const { id = '' } = useParams()
   const [apresentacao, setApresentacao] = useState<Apresentacao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const logotipo = useCallback(() => logotipoNoCatalogo(id), [id])
+  const capa = useCallback(() => capaNoCatalogo(id), [id])
+  const acesso = useRef<HTMLDivElement>(null)
   const { papelAtivo: papel } = useSessao()
   const [marcas, setMarcas] = useState<{ favorito: boolean; descartada: boolean } | null>(null)
   const lerMarcas = useCallback(() => { marcacoesDaStartup(id).then(setMarcas).catch(() => undefined) }, [id])
@@ -56,15 +60,20 @@ export function PaginaStartupNoCatalogo() {
           </button>
         </div>
       )}
-      {papel === 'INVESTIDOR' && <PainelDeInteresse startupId={id} />}
       {!apresentacao.comoVerificado && (
         <p className="rounded-md bg-surface-2 px-3 py-2 text-sm text-muted">
           Verifique sua identidade para ver os dados das rodadas abertas.
         </p>
       )}
-      <ApresentacaoEmPaginas apresentacao={apresentacao} carregarLogotipo={logotipo} />
+      <ApresentacaoEmPaginas apresentacao={apresentacao} carregarLogotipo={logotipo} carregarCapa={capa} fecharEm="/catalogo"
+        aoVerAcesso={papel === 'INVESTIDOR' ? () => { acesso.current?.scrollIntoView?.(); acesso.current?.focus() } : undefined} />
+      {papel === 'INVESTIDOR' && (
+        <div ref={acesso} role="group" tabIndex={-1} aria-label="Interesse e acesso" className="flex scroll-mt-20 flex-col gap-4">
+          <PainelDeInteresse startupId={id} />
+          <AreaConfidencial startupId={id} />
+        </div>
+      )}
       {papel === 'INVESTIDOR' && <RodadaDoInvestidor startupId={id} />}
-      {papel === 'INVESTIDOR' && <AreaConfidencial startupId={id} />}
       <Denunciar objetoTipo="STARTUP" objetoId={id} rotulo="Denunciar esta startup" />
     </section>
   )

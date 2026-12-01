@@ -6,7 +6,10 @@ import {
 } from '../api/agenda'
 import { opcoesDaLista } from '../api/organizacoes'
 import { AlertaErro, Campo } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_CONTORNO, CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
+import { Icone } from '../ui/Icones'
+import { Janela } from '../ui/Janela'
+import { Selecao } from '../ui/Selecao'
 
 const DATA_HORA = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 const quando = (iso: string) => DATA_HORA.format(new Date(iso))
@@ -54,36 +57,33 @@ export function ProporReuniao({ conexaoId, aoPropor }: { conexaoId: string; aoPr
   const [aberto, setAberto] = useState(false)
   const [d, setD] = useState<Omit<DadosDaProposta, 'opcoes' | 'membros'>>({ tipo: 'APRESENTACAO', formato: 'VIDEO', local: '', pauta: '', duracaoMinutos: 45 })
   const [horarios, setHorarios] = useState<string[]>([])
-  if (!aberto) return <button type="button" className={CLASSE_LINK} onClick={() => setAberto(true)}>Propor reunião</button>
+  if (!aberto) return <button type="button" className={CLASSE_BOTAO_CONTORNO} onClick={() => setAberto(true)}><Icone nome="agenda" className="h-5 w-5" />Propor reunião</button>
   return (
-    <form aria-label="Propor reunião" className="flex flex-col gap-2 rounded-md border border-line p-3" onSubmit={(e) => {
+    <Janela rotulo="Nova reunião" aoFechar={() => setAberto(false)}>
+    <form aria-label="Propor reunião" className="flex w-full max-w-3xl flex-col gap-4 rounded-xl border border-line bg-surface p-6 text-base shadow-lg baixa:gap-2 baixa:p-5" onSubmit={(e) => {
       e.preventDefault()
       void tentar(() => proporReuniao(conexaoId, { ...d, opcoes: horarios.filter(Boolean).map(paraIso), membros: [] })).then((f) => {
         aoPropor(f)
         if (!f) setAberto(false)
       })
     }}>
-      <div className="flex flex-wrap gap-2">
-        <label className="flex flex-col gap-1">Tipo
-          <select value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value as TipoDeReuniao })} className="rounded-md border border-line px-2 py-1">
-            {(['APRESENTACAO', 'DUE_DILIGENCE', 'NEGOCIACAO'] as TipoDeReuniao[]).map((t) => <option key={t} value={t}>{NOMES_DO_TIPO[t]}</option>)}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">Formato
-          <select value={d.formato} onChange={(e) => setD({ ...d, formato: e.target.value as FormatoDeReuniao })} className="rounded-md border border-line px-2 py-1">
-            <option value="VIDEO">Vídeo</option><option value="PRESENCIAL">Presencial</option>
-          </select>
-        </label>
+      <h2 className="font-display text-2xl font-bold tracking-tight baixa:text-xl">Propor reunião</h2>
+      <div className="grid gap-4 sm:grid-cols-2 baixa:gap-2">
+        <Selecao autoFocus icone="agenda" vazio={null} rotulo="Tipo" value={d.tipo} onChange={(e) => setD({ ...d, tipo: e.target.value as TipoDeReuniao })}
+          opcoes={(['APRESENTACAO', 'DUE_DILIGENCE', 'NEGOCIACAO'] as TipoDeReuniao[]).map((t) => ({ codigo: t, rotulo: NOMES_DO_TIPO[t] }))} />
+        <Selecao icone="rede" vazio={null} rotulo="Formato" value={d.formato} onChange={(e) => setD({ ...d, formato: e.target.value as FormatoDeReuniao })}
+          opcoes={[{ codigo: 'VIDEO', rotulo: 'Vídeo' }, { codigo: 'PRESENCIAL', rotulo: 'Presencial' }]} />
         <Campo rotulo={d.formato === 'VIDEO' ? 'Link da reunião' : 'Endereço'} value={d.local} onChange={(e) => setD({ ...d, local: e.target.value })} />
         <Campo rotulo="Duração (minutos)" type="number" value={String(d.duracaoMinutos)} onChange={(e) => setD({ ...d, duracaoMinutos: Number(e.target.value) })} />
       </div>
       <Campo rotulo="Pauta" value={d.pauta} maxLength={1000} onChange={(e) => setD({ ...d, pauta: e.target.value })} />
       <Horarios valor={horarios} aoMudar={setHorarios} />
-      <div className="flex gap-3">
-        <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Enviar proposta</button>
+      <div className="flex items-center justify-end gap-4">
+        <button type="submit" className={`${CLASSE_BOTAO_DESTAQUE} order-2`}>Enviar proposta</button>
         <button type="button" className={CLASSE_LINK} onClick={() => setAberto(false)}>Cancelar</button>
       </div>
     </form>
+    </Janela>
   )
 }
 

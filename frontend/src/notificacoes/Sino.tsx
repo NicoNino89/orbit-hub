@@ -40,14 +40,14 @@ export function Sino() {
   const rotulo = naoLidas > 0 ? `Avisos: ${naoLidas} não lido(s)` : 'Avisos'
   return (
     <Link to="/notificacoes" aria-label={rotulo} title={rotulo}
-      className="relative inline-flex items-center rounded-md border border-line px-2 py-1">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2"
+      className="relative inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-2">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2"
         strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
         <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
       </svg>
       {naoLidas > 0 && (
-        <span className="absolute -right-2 -top-2 min-w-5 rounded-full bg-primary px-1 text-center text-xs font-bold text-on-primary">
+        <span className="absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-crit px-1 text-center text-xs font-bold text-white">
           {naoLidas > 99 ? '99+' : naoLidas}
         </span>
       )}

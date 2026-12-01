@@ -10,7 +10,7 @@
  *           ocultas do leitor de tela (aria-hidden).
  */
 const PALETAS: [string, string][] = [
-  ['#F5A524', '#B45309'], ['#10B981', '#065F46'], ['#3B82F6', '#1E3A8A'], ['#8B5CF6', '#4C1D95'], ['#EF4444', '#7F1D1D'], ['#14B8A6', '#134E4A'],
+  ['#F5A524', '#B45309'], ['#10B981', '#065F46'], ['#3B82F6', '#1E3A8A'], ['#64748B', '#1E293B'], ['#2F5D8C', '#0B1220'], ['#14B8A6', '#134E4A'],
 ]
 
 /**
@@ -126,24 +126,47 @@ export function Grafico({ className = 'h-8 w-8' }: { className?: string }) {
   )
 }
 
+const PREDIOS: [number, number, number][] = [
+  [380, 46, 120], [430, 34, 160], [468, 54, 96], [526, 30, 186], [560, 48, 138], [612, 36, 206], [652, 58, 112], [714, 40, 170], [758, 46, 128],
+]
+
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 22:40
+ * Data: 30/11/2026
+ * Hora: 23:45
  * Cartão Jira: KAN-182, KAN-171
  * Título: Fundo padrão do banner
- * Objetivo: Desenhar o fundo do banner quando ele não tem imagem.
- * Decisões: Degradê escuro com linhas de "conexão".
+ * Objetivo: Desenhar o fundo do banner sem imagem: uma cidade ao entardecer com uma linha de crescimento.
+ * Decisões: Ilustração própria em SVG, sem foto de terceiros. Quem usa define a área e o contraste.
  */
 export function FundoDoBanner() {
   return (
-    <svg viewBox="0 0 800 260" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
-      <defs><linearGradient id="fundo-banner" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#16181D" /><stop offset="1" stopColor="#3A2911" /></linearGradient></defs>
-      <rect width="800" height="260" fill="url(#fundo-banner)" />
-      {[[520, 60, 640, 140], [640, 140, 760, 80], [600, 210, 640, 140], [700, 220, 760, 80]].map(([x1, y1, x2, y2]) => (
-        <line key={`${x1}-${y1}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#F5A524" strokeOpacity=".35" strokeWidth="2" />
+    <svg viewBox="0 0 800 260" preserveAspectRatio="xMaxYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <defs>
+        <linearGradient id="fundo-ceu" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#1B2744" /><stop offset=".6" stopColor="#6A5A30" /><stop offset="1" stopColor="#F5A524" />
+        </linearGradient>
+        <radialGradient id="fundo-sol"><stop offset="0" stopColor="#FFE2A8" /><stop offset="1" stopColor="#F5A524" stopOpacity="0" /></radialGradient>
+        <linearGradient id="fundo-sombra" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#0B1220" /><stop offset=".45" stopColor="#0B1220" stopOpacity=".85" /><stop offset="1" stopColor="#0B1220" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect width="800" height="260" fill="url(#fundo-ceu)" />
+      <circle cx="600" cy="190" r="130" fill="url(#fundo-sol)" />
+      {PREDIOS.map(([x, largura, altura]) => (
+        <rect key={`fundo-${x}`} x={x - 22} y={290 - altura} width={largura} height={altura} fill="#2C3A52" opacity=".55" />
       ))}
-      {[[520, 60], [640, 140], [760, 80], [600, 210], [700, 220]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="7" fill="#F5A524" />)}
+      {PREDIOS.map(([x, largura, altura]) => (
+        <g key={x}>
+          <rect x={x} y={260 - altura * 0.8} width={largura} height={altura * 0.8} fill="#131B2E" />
+          {[14, 30, 46, 62].filter((y) => y < altura * 0.8 - 10).map((y) => (
+            <rect key={y} x={x + 7} y={260 - altura * 0.8 + y} width={largura - 14} height="3" fill="#FFD27A" opacity={(x + y) % 3 === 0 ? 0.75 : 0.25} />
+          ))}
+        </g>
+      ))}
+      <polyline points="390,170 460,140 520,152 590,96 650,108 770,34" fill="none" stroke="#FDBA4D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M748 34h24v24" fill="none" stroke="#FDBA4D" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <rect width="800" height="260" fill="url(#fundo-sombra)" />
     </svg>
   )
 }

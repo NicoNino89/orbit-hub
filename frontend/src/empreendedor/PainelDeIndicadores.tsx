@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { declararIndicador, escreverMes, escreverValor, type Indicador, indicadoresDaStartup } from '../api/indicadores'
 import { AlertaErro, Campo } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
+import { Selecao } from '../ui/Selecao'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -53,23 +54,23 @@ export function PainelDeIndicadores({ startupId, podeEditar }: { startupId: stri
   if (!indicadores) return erro ? <AlertaErro>{erro}</AlertaErro> : <p className="text-muted">Carregando indicadores…</p>
 
   return (
-    <section aria-label="Indicadores de tração" className="flex flex-col gap-3">
-      <h2 className="font-semibold">Indicadores de tração</h2>
-      <p className="rounded-md bg-surface-2 px-3 py-2 text-sm">
+    <section aria-label="Indicadores de tração" className="flex flex-col gap-3 baixa:gap-2">
+      <h2 className="sr-only">Indicadores de tração</h2>
+      <p className="text-sm text-muted">
         Declarado pelo empreendedor, não auditado. A plataforma não verifica estes números.
       </p>
       {erro && <AlertaErro>{erro}</AlertaErro>}
       {aviso && <p role="status" className="rounded-md bg-ok-soft px-3 py-2 text-sm text-ok">{aviso}</p>}
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3 baixa:gap-2">
         {indicadores.map((i) => (
-          <li key={i.indicador} className="flex flex-col gap-1 rounded-lg border border-line bg-surface p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">{i.rotulo}</span>
+          <li key={i.indicador} className="relative flex flex-col gap-1 rounded-md border border-line bg-surface p-4 baixa:gap-0.5 baixa:px-2.5 baixa:py-1.5">
+            <div className="flex flex-col gap-1 baixa:gap-0.5">
+              <span className="font-semibold leading-tight">{i.rotulo}</span>
               {i.atual ? (
-                <span className="flex items-center gap-2">
-                  {escreverValor(i.formato, i.atual.valor)}
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-tight">
+                  <strong className="text-lg leading-tight">{escreverValor(i.formato, i.atual.valor)}</strong>
                   <span className="text-xs text-muted">ref. {escreverMes(i.atual.referencia)}</span>
-                  {i.desatualizado && <span className="rounded bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">Desatualizado</span>}
+                  {i.desatualizado && <span className="text-xs font-semibold text-warn">Desatualizado</span>}
                 </span>
               ) : <span className="text-muted">Não informado</span>}
             </div>
@@ -79,7 +80,7 @@ export function PainelDeIndicadores({ startupId, podeEditar }: { startupId: stri
               </button>
             )}
             {aberto === i.indicador && (
-              <ol aria-label={`Histórico de ${i.rotulo}`} className="flex flex-col gap-0.5 text-xs text-muted">
+              <ol aria-label={`Histórico de ${i.rotulo}`} className="absolute inset-x-0 top-full z-10 mt-1 flex flex-col gap-0.5 rounded-md border border-line bg-surface p-3 text-xs text-muted shadow-lg">
                 {i.historico.map((h) => (
                   <li key={h.registradoEm}>{escreverMes(h.referencia)}: {escreverValor(i.formato, h.valor)}</li>
                 ))}
@@ -89,21 +90,15 @@ export function PainelDeIndicadores({ startupId, podeEditar }: { startupId: stri
         ))}
       </ul>
       {podeEditar && (
-        <form aria-label="Declarar indicador" className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-4"
+        <form aria-label="Declarar indicador" className="grid items-end gap-3 border-t border-line pt-4 sm:grid-cols-3 baixa:gap-y-2 baixa:pt-2"
           onSubmit={(e) => { e.preventDefault(); void declarar() }}>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-semibold">Indicador</span>
-            <select value={novo.indicador} required onChange={(e) => setNovo({ ...novo, indicador: e.target.value })}
-              className="rounded-md border border-line bg-surface px-3 py-2">
-              <option value="">Escolha</option>
-              {indicadores.map((i) => <option key={i.indicador} value={i.indicador}>{i.rotulo}</option>)}
-            </select>
-          </label>
+          <Selecao rotulo="Indicador" required value={novo.indicador} opcoes={indicadores.map((i) => ({ codigo: i.indicador, rotulo: i.rotulo }))}
+            onChange={(e) => setNovo({ ...novo, indicador: e.target.value })} />
           <Campo rotulo="Valor" value={novo.valor} required inputMode="decimal" onChange={(e) => setNovo({ ...novo, valor: e.target.value })} />
           <Campo rotulo="Mês de referência" type="month" value={novo.referencia} required
             onChange={(e) => setNovo({ ...novo, referencia: e.target.value })} />
-          <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Registrar valor</button>
-          <p className="w-full text-xs text-muted">Os valores anteriores ficam no histórico. Mais de 6 meses sem atualizar, o indicador aparece como desatualizado.</p>
+          <button type="submit" className={`${CLASSE_BOTAO_DESTAQUE} sm:order-2`}>Registrar valor</button>
+          <p className="text-[13px] leading-snug text-muted sm:order-1 sm:col-span-2 sm:self-center">Os valores anteriores ficam no histórico. Mais de 6 meses sem atualizar, o indicador aparece como desatualizado.</p>
         </form>
       )}
     </section>
