@@ -20,7 +20,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 2;
-  max-height: 560px;
+  max-height: 620px;
   /* a folha virada sai pela lombada, à esquerda, e some no limite do livro */
   overflow: hidden;
   /* deslizar na vertical continua rolando a tela; o horizontal fica com o catálogo */
@@ -170,5 +170,90 @@
 @media (prefers-reduced-motion: reduce) {
   .folheador-pontos button {
     transition: none;
+  }
+}
+
+/* Leitor em formato de revista (KAN-36): moldura escura, duas folhas e a sombra da lombada no meio */
+.leitor {
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--ink);
+}
+
+.leitor .folheador-contador {
+  display: none;
+}
+
+.leitor .folheador-rodape {
+  justify-content: center;
+}
+
+.leitor .folheador-pontos button {
+  background: rgba(255, 255, 255, .4);
+}
+
+.leitor .folheador-pontos button[aria-current="true"] {
+  background: var(--accent);
+}
+
+.leitor:fullscreen {
+  overflow: auto;
+  border-radius: 0;
+}
+
+.leitor:fullscreen .folheador-livro {
+  aspect-ratio: auto;
+  height: calc(100vh - 130px);
+  max-height: none;
+}
+
+.revista,
+.revista-corrida {
+  position: relative;
+  min-height: 100%;
+}
+
+.revista-corrida {
+  padding: 32px;
+}
+
+@media (min-width: 768px) {
+  .revista {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+  }
+
+  .revista > * {
+    /* prende os rótulos sr-only (absolutos) à folha; sem isso, a página ganha uma segunda barra de rolagem */
+    position: relative;
+    min-height: 0;
+  }
+
+  .revista::after,
+  .revista-corrida::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 50%;
+    width: 72px;
+    transform: translateX(-50%);
+    pointer-events: none;
+    background: linear-gradient(to right, transparent, rgba(0, 0, 0, .12) 46%, rgba(0, 0, 0, .28) 50%, rgba(0, 0, 0, .12) 54%, transparent);
+  }
+}
+
+/* Prévia dentro do editor da startup: a revista usa a altura que sobra na janela (KAN-29) */
+@media (min-width: 64rem) {
+  .leitor-na-tela .leitor:not(:fullscreen) .folheador-livro {
+    aspect-ratio: auto;
+    height: max(200px, calc(100svh - 410px));
+  }
+}
+
+/* Janelas altas têm espaçamentos maiores em volta da revista */
+@media (min-width: 64rem) and (min-height: 821px) {
+  .leitor-na-tela .leitor:not(:fullscreen) .folheador-livro {
+    height: calc(100svh - 460px);
   }
 }

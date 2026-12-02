@@ -28,10 +28,18 @@ export const PAPEIS_INTERNOS: PapelInterno[] = [
 export const MENU_BACKOFFICE: { caminho: string; rotulo: string; papeis: Papel[] }[] = [
   { caminho: '/admin/aprovacoes', rotulo: 'Segunda aprovação', papeis: PAPEIS_INTERNOS },
   { caminho: '/admin/verificacao', rotulo: 'Verificação', papeis: ['ADMIN', 'ANALISTA_VERIFICACAO'] },
+  { caminho: '/admin/curadoria', rotulo: 'Curadoria', papeis: ['ADMIN', 'CURADOR'] },
+  { caminho: '/admin/edicoes', rotulo: 'Edições do catálogo', papeis: ['ADMIN', 'CURADOR'] },
+  { caminho: '/admin/moderacao', rotulo: 'Moderação', papeis: ['ADMIN', 'MODERADOR', 'JURIDICO'] },
+  { caminho: '/admin/recursos', rotulo: 'Recursos', papeis: ['ADMIN', 'MODERADOR', 'CURADOR', 'ANALISTA_VERIFICACAO'] },
+  { caminho: '/admin/atendimento', rotulo: 'Atendimento', papeis: ['ADMIN', 'SUPORTE_N1', 'SUPORTE_N2', 'MODERADOR', 'ENCARREGADO_DADOS', 'JURIDICO'] },
+  { caminho: '/admin/privacidade', rotulo: 'Privacidade', papeis: ['ADMIN', 'ENCARREGADO_DADOS'] },
+  { caminho: '/admin/times', rotulo: 'Times', papeis: PAPEIS_INTERNOS },
   { caminho: '/admin/vinculos', rotulo: 'Meus vínculos', papeis: PAPEIS_INTERNOS },
   { caminho: '/admin/equipe', rotulo: 'Equipe', papeis: ['ADMIN'] },
   { caminho: '/admin/parametros', rotulo: 'Parâmetros', papeis: ['ADMIN'] },
   { caminho: '/admin/listas', rotulo: 'Listas', papeis: ['ADMIN'] },
   { caminho: '/admin/rotinas', rotulo: 'Rotinas', papeis: ['ADMIN'] },
+  { caminho: '/admin/banners', rotulo: 'Banners', papeis: ['ADMIN'] },
   { caminho: '/admin/auditoria', rotulo: 'Auditoria', papeis: ['ADMIN', 'ENCARREGADO_DADOS'] },
 ]

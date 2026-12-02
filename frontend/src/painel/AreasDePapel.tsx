@@ -108,6 +108,9 @@ export function AreaInvestidor() {
             <>
               <p className="text-muted">
                 A tese de investimento está cadastrada. <Link to="/investidor/perfil" className={CLASSE_LINK}>Editar o perfil</Link>
+                {' · '}<Link to="/catalogo" className={CLASSE_LINK}>Abrir o catálogo</Link>
+                {' · '}<Link to="/conexoes" className={CLASSE_LINK}>Minhas conexões</Link>
+                {' · '}<Link to="/agenda" className={CLASSE_LINK}>Agenda</Link>
               </p>
               {perfil && <ResumoDoPerfil perfil={perfil} />}
             </>

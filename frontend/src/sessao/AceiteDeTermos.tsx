@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ErroApi } from '../api/cliente'
 import { aceitar, ENDERECOS, listarPendentes, type DocumentoLegal } from '../api/documentos'
 import { AlertaErro, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
+import { Icone } from '../ui/Icones'
 import { useSessao } from './contexto'
 
 /**
@@ -63,16 +64,17 @@ export function AceiteDeTermos() {
   const todosMarcados = pendentes !== null && pendentes.every((d) => marcados.includes(d.id))
 
   return (
-    <MolduraConta titulo="Atualizamos nossos termos">
+    <MolduraConta titulo="Atualizamos nossos termos" semAcesso>
       <p>Para continuar usando o Orbit Hub, leia e aceite a versão atual dos documentos abaixo.</p>
       {pendentes === null && !erro && <p role="status" className="text-muted">Carregando…</p>}
       {pendentes && (
         <ul className="flex flex-col gap-3">
           {pendentes.map((d) => (
             <li key={d.id}>
-              <label className="flex gap-2">
-                <input type="checkbox" checked={marcados.includes(d.id)}
+              <label className="flex cursor-pointer items-center gap-4 rounded-lg border border-line p-5 has-checked:border-accent has-checked:ring-1 has-checked:ring-accent">
+                <input type="checkbox" className="h-5 w-5 shrink-0 accent-accent" checked={marcados.includes(d.id)}
                   onChange={(e) => setMarcados((m) => (e.target.checked ? [...m, d.id] : m.filter((id) => id !== d.id)))} />
+                <Icone nome={d.tipo === 'POLITICA_DE_PRIVACIDADE' ? 'equipe' : 'documento'} className="h-8 w-8" />
                 <span>
                   Li e aceito a versão {d.versao} de{' '}
                   <a href={`/termos/${ENDERECOS[d.tipo]}`} target="_blank" rel="noreferrer" className={CLASSE_LINK}>{d.titulo}</a>
@@ -84,7 +86,7 @@ export function AceiteDeTermos() {
       )}
       {erro && <AlertaErro>{erro}</AlertaErro>}
       <div className="flex items-center gap-4">
-        <button type="button" disabled={!todosMarcados || enviando} onClick={confirmar} className={CLASSE_BOTAO_PRIMARIO}>
+        <button type="button" disabled={!todosMarcados || enviando} onClick={confirmar} className={CLASSE_BOTAO_DESTAQUE}>
           {enviando ? 'Registrando…' : 'Aceitar e continuar'}
         </button>
         <button type="button" onClick={() => void sair()} className={CLASSE_LINK}>Sair</button>

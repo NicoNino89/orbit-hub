@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import { ErroApi } from '../api/cliente'
 import { esqueciASenha, redefinirSenha } from '../api/contas'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -48,9 +48,9 @@ export function PaginaEsqueciSenha() {
       ) : (
         <form onSubmit={enviar} className="flex flex-col gap-4">
           <p className="text-muted">Informe o e-mail da sua conta. Vamos enviar um link para você criar uma senha nova.</p>
-          <Campo rotulo="E-mail" type="email" autoComplete="email" required value={email}
+          <Campo icone="carta" placeholder="Digite seu e-mail" rotulo="E-mail" type="email" autoComplete="email" required value={email}
             onChange={(e) => setEmail(e.target.value)} />
-          <button type="submit" disabled={enviando} className={CLASSE_BOTAO_PRIMARIO}>Enviar link</button>
+          <button type="submit" disabled={enviando} className={CLASSE_BOTAO_DESTAQUE}>Enviar link</button>
           <Link to="/entrar" className={`${CLASSE_LINK} text-sm`}>Voltar para o login</Link>
         </form>
       )}
@@ -107,7 +107,7 @@ export function PaginaRedefinirSenha() {
     return (
       <MolduraConta titulo="Senha alterada">
         <p role="status">Sua senha foi trocada. Por segurança, encerramos as sessões abertas em todos os aparelhos.</p>
-        <Link to="/entrar" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>Entrar</Link>
+        <Link to="/entrar" className={`${CLASSE_BOTAO_DESTAQUE} self-start`}>Entrar</Link>
       </MolduraConta>
     )
   }
@@ -115,7 +115,7 @@ export function PaginaRedefinirSenha() {
     return (
       <MolduraConta titulo="Link inválido ou expirado">
         <AlertaErro>Este link de redefinição não vale mais. Peça um novo.</AlertaErro>
-        <Link to="/esqueci-senha" className={`${CLASSE_BOTAO_PRIMARIO} self-start`}>Pedir novo link</Link>
+        <Link to="/esqueci-senha" className={`${CLASSE_BOTAO_DESTAQUE} self-start`}>Pedir novo link</Link>
       </MolduraConta>
     )
   }
@@ -132,7 +132,7 @@ export function PaginaRedefinirSenha() {
         {erro && erro.codigo !== 'senha_fraca' && Object.keys(erro.campos).length === 0 && (
           <AlertaErro>{erro.message}</AlertaErro>
         )}
-        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_PRIMARIO}>Salvar senha nova</button>
+        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_DESTAQUE}>Salvar senha nova</button>
       </form>
     </MolduraConta>
   )

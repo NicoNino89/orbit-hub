@@ -73,6 +73,7 @@ describe('Cadastro da startup (KAN-21)', () => {
     expect(chamadas.find((c) => c.chave === 'POST /api/v1/startups')?.corpo).toMatchObject({ nome: 'NovaSafra', segmento: 'AGRONEGOCIO', localizacao: 'MT' })
 
     const editor = screen.getByRole('form', { name: 'Dados cadastrais' })
+    await userEvent.click(within(editor).getByRole('tab', { name: 'Fundadores' }))
     await userEvent.click(within(editor).getByRole('button', { name: 'Adicionar fundador' }))
     const fundador = within(editor).getByRole('group', { name: 'Fundador 1' })
     await userEvent.type(within(fundador).getByLabelText('Nome'), 'Eva')
@@ -184,5 +185,50 @@ describe('Cadastro da startup (KAN-21)', () => {
       'GET /api/v1/startups/s9': () => ({ status: 404, corpo: { detail: 'Startup não encontrada.' } }),
     })
     expect(await screen.findByText('Startup não encontrada.')).toBeInTheDocument()
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-21, KAN-183
+   * Título: Etapas do formulário
+   * Objetivo: Andar pelas etapas, abrir a etapa do campo inválido e mostrar os fundadores em páginas.
+   * Decisões: Nada é enviado enquanto houver campo inválido, mesmo numa etapa escondida.
+   */
+  it('abre a etapa do campo inválido e guarda o que foi digitado', async () => {
+    const { chamadas } = abrir('/empreendedor/startups/nova', { 'POST /api/v1/startups': () => ({ status: 201, corpo: STARTUP }), 'GET /api/v1/startups/s1': () => ({ corpo: STARTUP }) })
+    const form = await screen.findByRole('form', { name: 'Dados cadastrais' })
+    const enviadas = () => chamadas.filter((x) => x.chave === 'POST /api/v1/startups')
+    await userEvent.click(within(form).getByRole('button', { name: 'Continuar' }))
+    await userEvent.type(within(form).getByLabelText('LinkedIn'), 'endereço errado')
+    await userEvent.click(within(form).getByRole('button', { name: 'Criar startup' }))
+    expect(within(form).getByRole('tab', { name: 'Empresa' })).toHaveAttribute('aria-selected', 'true')
+    expect(enviadas()).toHaveLength(0)
+
+    await userEvent.type(within(form).getByLabelText('Nome da startup'), 'NovaSafra')
+    await within(form).findByRole('option', { name: 'Agronegócio' })
+    await userEvent.selectOptions(within(form).getByLabelText('Segmento'), 'AGRONEGOCIO')
+    await userEvent.selectOptions(within(form).getByLabelText('Localização'), 'MT')
+    await userEvent.click(within(form).getByRole('button', { name: 'Criar startup' }))
+    expect(within(form).getByRole('tab', { name: 'Presença digital' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(form).getByLabelText('LinkedIn')).toHaveValue('endereço errado')
+    await userEvent.clear(within(form).getByLabelText('LinkedIn'))
+
+    within(form).getByRole('tab', { name: 'Presença digital' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(within(form).getByRole('tab', { name: 'Fundadores' })).toHaveFocus()
+    for (let n = 1; n <= 4; n++) {
+      await userEvent.click(within(form).getByRole('button', { name: 'Adicionar fundador' }))
+      if (n !== 2) await userEvent.type(within(within(form).getByRole('group', { name: `Fundador ${n}` })).getByLabelText('Nome'), `Pessoa ${n}`)
+    }
+    expect(within(form).getByText('Página 2 de 2')).toBeInTheDocument()
+    await userEvent.click(within(form).getByRole('button', { name: 'Criar startup' }))
+    expect(within(form).getByText('Página 1 de 2')).toBeInTheDocument()
+    expect(enviadas()).toHaveLength(0)
+    await userEvent.click(within(form).getByRole('button', { name: 'Remover fundador 2' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Criar startup' }))
+    expect(await screen.findByRole('heading', { name: 'NovaSafra' })).toBeInTheDocument()
+    expect(enviadas()[0].corpo).toMatchObject({ nome: 'NovaSafra', fundadores: [{ nome: 'Pessoa 1' }, { nome: 'Pessoa 3' }, { nome: 'Pessoa 4' }] })
   })
 })

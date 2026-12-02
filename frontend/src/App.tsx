@@ -2,13 +2,24 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { AreaAdmin, InicioAdmin, RotaInterna } from './admin/AreaAdmin'
 import { PaginaAprovacoes } from './admin/PaginaAprovacoes'
 import { PaginaAuditoria } from './admin/PaginaAuditoria'
+import { PaginaFilaDaCuradoria, PaginaRevisaoDaCuradoria } from './admin/PaginaCuradoria'
+import { PaginaEdicao, PaginaEdicoes } from './admin/PaginaEdicoes'
 import { PaginaEquipe } from './admin/PaginaEquipe'
 import { PaginaListas } from './admin/PaginaListas'
 import { PaginaParametros } from './admin/PaginaParametros'
 import { PaginaRotinas } from './admin/PaginaRotinas'
 import { PaginaFilaDeVerificacao, PaginaPedidoDeVerificacao } from './admin/PaginaVerificacaoAdmin'
 import { PaginaVinculos } from './admin/PaginaVinculos'
-import { PocCatalogo } from './catalogo/PocCatalogo'
+import { PaginaCatalogo, PaginaMinhasDoCatalogo } from './catalogo/PaginaCatalogo'
+import { PaginaConexoes } from './conexoes/Conexoes'
+import { PaginaAgenda } from './agenda/Agenda'
+import { PaginaAjuda, PaginaChamado, PaginaConfirmarChamado, PaginaMeusPedidos } from './ajuda/Ajuda'
+import { PaginaAtendimento, PaginaChamadoDaEquipe } from './admin/PaginaAtendimento'
+import { PaginaCasoDeModeracao, PaginaFilaDeModeracao, PaginaRecursos } from './admin/PaginaModeracao'
+import { PaginaPrivacidade, PaginaTimes } from './admin/PaginaOperacao'
+import { PaginaBanners } from './inicio/Vitrine'
+import { PaginaCarteira, PaginaMinhaRede } from './rede/Rede'
+import { PaginaEdicaoDoCatalogo, PaginaEdicoesDoCatalogo, PaginaStartupNoCatalogo } from './catalogo/PaginasDoCatalogo'
 import { PaginaCadastro } from './conta/PaginaCadastro'
 import { PaginaConfirmacao } from './conta/PaginaConfirmacao'
 import { PaginaConta } from './conta/PaginaConta'
@@ -30,6 +41,8 @@ import { AreaEmpreendedor, AreaInvestidor, RotaDePapel } from './painel/AreasDeP
 import { RotaProtegida } from './sessao/RotaProtegida'
 import { SessaoProvider } from './sessao/SessaoProvider'
 import { PaginaTermos } from './termos/PaginaTermos'
+import { PaginaComoFunciona } from './publico/PaginaComoFunciona'
+import { PaginaTexuGo } from './texugo/PaginaTexuGo'
 
 /**
  * Autor: Nicholas Bruno Pimentel
@@ -56,7 +69,6 @@ export function Rotas() {
     <SessaoProvider>
       <Routes>
         <Route path="/" element={<Inicio />} />
-        <Route path="/poc-catalogo" element={<PocCatalogo />} />
         <Route path="/cadastro" element={<PaginaCadastro />} />
         <Route path="/confirmar-email" element={<PaginaConfirmacao />} />
         <Route path="/entrar" element={<PaginaEntrar />} />
@@ -64,8 +76,12 @@ export function Rotas() {
         <Route path="/redefinir-senha" element={<PaginaRedefinirSenha />} />
         <Route path="/confirmar-novo-email" element={<PaginaNovoEmail />} />
         <Route path="/equipe/convite" element={<PaginaConviteEquipe />} />
+        <Route path="/como-funciona" element={<PaginaComoFunciona />} />
+        <Route path="/texu-go" element={<PaginaTexuGo />} />
         <Route path="/termos" element={<PaginaTermos />} />
         <Route path="/termos/:endereco" element={<PaginaTermos />} />
+        <Route path="/ajuda" element={<PaginaAjuda />} />
+        <Route path="/ajuda/confirmar" element={<PaginaConfirmarChamado />} />
         <Route element={<RotaProtegida />}>
           <Route element={<AreaLogada />}>
             <Route path="/painel" element={<Painel />} />
@@ -73,8 +89,22 @@ export function Rotas() {
             <Route path="/notificacoes" element={<PaginaNotificacoes />} />
             <Route path="/organizacoes/convite" element={<PaginaConviteOrganizacao />} />
             <Route path="/startups/convite" element={<PaginaConviteStartup />} />
+            <Route path="/catalogo" element={<PaginaCatalogo />} />
+            <Route path="/agenda" element={<PaginaAgenda />} />
+            <Route path="/rede" element={<PaginaMinhaRede />} />
+            <Route path="/ajuda/chamados" element={<PaginaMeusPedidos />} />
+            <Route path="/ajuda/chamados/:id" element={<PaginaChamado />} />
+            <Route path="/ajuda/denuncias" element={<PaginaMeusPedidos />} />
+            <Route path="/ajuda/sancoes" element={<PaginaMeusPedidos />} />
+            <Route path="/ajuda/recursos" element={<PaginaMeusPedidos />} />
+            <Route path="/catalogo/minhas" element={<PaginaMinhasDoCatalogo />} />
+            <Route path="/catalogo/edicoes" element={<PaginaEdicoesDoCatalogo />} />
+            <Route path="/catalogo/edicoes/:id" element={<PaginaEdicaoDoCatalogo />} />
+            <Route path="/catalogo/startups/:id" element={<PaginaStartupNoCatalogo />} />
             <Route element={<RotaDePapel papel="INVESTIDOR" />}>
               <Route path="/investidor" element={<AreaInvestidor />} />
+              <Route path="/conexoes" element={<PaginaConexoes />} />
+              <Route path="/investidor/carteira" element={<PaginaCarteira />} />
               <Route path="/investidor/onboarding" element={<PaginaPerfilDeInvestimento onboarding />} />
               <Route path="/investidor/perfil" element={<PaginaPerfilDeInvestimento />} />
               <Route path="/investidor/verificacao" element={<PaginaVerificacao />} />
@@ -91,17 +121,37 @@ export function Rotas() {
                 <Route index element={<InicioAdmin />} />
                 <Route path="aprovacoes" element={<PaginaAprovacoes />} />
                 <Route path="vinculos" element={<PaginaVinculos />} />
+                <Route path="times" element={<PaginaTimes />} />
                 <Route element={<RotaInterna papeis={['ADMIN']} />}>
                   <Route path="equipe" element={<PaginaEquipe />} />
                   <Route path="parametros" element={<PaginaParametros />} />
                   <Route path="listas" element={<PaginaListas />} />
                   <Route path="rotinas" element={<PaginaRotinas />} />
+                  <Route path="banners" element={<PaginaBanners />} />
                 </Route>
                 <Route element={<RotaInterna papeis={['ADMIN', 'ANALISTA_VERIFICACAO']} />}>
                   <Route path="verificacao" element={<PaginaFilaDeVerificacao />} />
                   <Route path="verificacao/:id" element={<PaginaPedidoDeVerificacao />} />
                 </Route>
+                <Route element={<RotaInterna papeis={['ADMIN', 'CURADOR']} />}>
+                  <Route path="curadoria" element={<PaginaFilaDaCuradoria />} />
+                  <Route path="curadoria/:id" element={<PaginaRevisaoDaCuradoria />} />
+                  <Route path="edicoes" element={<PaginaEdicoes />} />
+                  <Route path="edicoes/:id" element={<PaginaEdicao />} />
+                </Route>
+                <Route element={<RotaInterna papeis={['ADMIN', 'MODERADOR', 'JURIDICO']} />}>
+                  <Route path="moderacao" element={<PaginaFilaDeModeracao />} />
+                  <Route path="moderacao/:id" element={<PaginaCasoDeModeracao />} />
+                </Route>
+                <Route element={<RotaInterna papeis={['ADMIN', 'MODERADOR', 'CURADOR', 'ANALISTA_VERIFICACAO']} />}>
+                  <Route path="recursos" element={<PaginaRecursos />} />
+                </Route>
+                <Route element={<RotaInterna papeis={['ADMIN', 'SUPORTE_N1', 'SUPORTE_N2', 'MODERADOR', 'ENCARREGADO_DADOS', 'JURIDICO']} />}>
+                  <Route path="atendimento" element={<PaginaAtendimento />} />
+                  <Route path="atendimento/:id" element={<PaginaChamadoDaEquipe />} />
+                </Route>
                 <Route element={<RotaInterna papeis={['ADMIN', 'ENCARREGADO_DADOS']} />}>
+                  <Route path="privacidade" element={<PaginaPrivacidade />} />
                   <Route path="auditoria" element={<PaginaAuditoria />} />
                 </Route>
               </Route>

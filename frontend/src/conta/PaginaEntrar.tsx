@@ -5,7 +5,8 @@ import { ErroApi } from '../api/cliente'
 import { reenviarConfirmacao } from '../api/contas'
 import { useSessao } from '../sessao/contexto'
 import { AlertaErro, Campo, MolduraConta } from '../ui/Campo'
-import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { CLASSE_BOTAO_DESTAQUE, CLASSE_LINK } from '../ui/estilos'
+import { Icone } from '../ui/Icones'
 import { EtapaSegundoFator } from './EtapaSegundoFator'
 
 /**
@@ -79,16 +80,16 @@ export function PaginaEntrar() {
   }
 
   return (
-    <MolduraConta titulo="Entrar">
+    <MolduraConta titulo="Entrar" texto="Que bom ter você de volta.">
       {estado.status === 'anonimo' && estado.expirou && (
         <p role="status" className="rounded-md bg-info-soft px-3 py-2 text-sm text-info">
           Sua sessão expirou por inatividade. Entre de novo para continuar de onde parou.
         </p>
       )}
       <form onSubmit={enviar} className="flex flex-col gap-4">
-        <Campo rotulo="E-mail" type="email" autoComplete="username" required value={email}
+        <Campo icone="carta" placeholder="Digite seu e-mail" rotulo="E-mail" type="email" autoComplete="username" required value={email}
           onChange={(e) => setEmail(e.target.value)} />
-        <Campo rotulo="Senha" type="password" autoComplete="current-password" required value={senha}
+        <Campo placeholder="Digite sua senha" rotulo="Senha" type="password" autoComplete="current-password" required value={senha}
           onChange={(e) => setSenha(e.target.value)} />
         {erro && (
           <AlertaErro>
@@ -103,14 +104,14 @@ export function PaginaEntrar() {
             )}
           </AlertaErro>
         )}
-        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_PRIMARIO}>
-          {enviando ? 'Entrando…' : 'Entrar'}
+        <button type="submit" disabled={enviando} className={CLASSE_BOTAO_DESTAQUE}>
+          {enviando ? 'Entrando…' : 'Entrar'}<Icone nome="seta" className="h-5 w-5" />
         </button>
       </form>
-      <div className="flex flex-col gap-1 text-sm text-muted">
-        <Link to="/esqueci-senha" className={CLASSE_LINK}>Esqueci minha senha</Link>
-        <span>Ainda não tem conta? <Link to="/cadastro" className={CLASSE_LINK}>Criar conta</Link></span>
-      </div>
+      <Link to="/esqueci-senha" className={`${CLASSE_LINK} self-center`}>Esqueci minha senha</Link>
+      <p className="flex items-center gap-5 text-muted before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        <span>Ainda não tem conta? <Link to="/cadastro" className="ml-1 font-semibold text-fg hover:underline">Criar conta</Link></span>
+      </p>
     </MolduraConta>
   )
 }

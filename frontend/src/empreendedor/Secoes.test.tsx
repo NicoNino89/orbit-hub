@@ -201,4 +201,36 @@ describe('Seções da startup (KAN-22)', () => {
     expect(await screen.findByText('Estágio do negócio: salvo.')).toBeInTheDocument()
     expect(chamadas.find((c) => c.chave === 'PUT /api/v1/startups/s1/secoes/MATURIDADE')?.corpo).toEqual({ ESTAGIO: 'MVP' })
   })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-22
+   * Título: Seção em páginas
+   * Objetivo: Trocar de página sem perder o texto e salvar os campos de todas as páginas.
+   * Decisões: Cinco campos de texto: quatro na primeira página e um na segunda.
+   */
+  it('divide a seção em páginas e salva todos os campos', async () => {
+    const campos = [1, 2, 3, 4, 5].map((n) => ({ campo: `C${n}`, secao: 'MERCADO', rotulo: `Pergunta ${n}`, tipo: 'TEXTO', limite: 1000, lista: null, ajuda: null }))
+    const { chamadas } = abrir('/empreendedor/startups/s1', {
+      'GET /api/v1/startups/s1': () => ({ corpo: STARTUP }),
+      'GET /api/v1/startups/campos': () => ({ corpo: campos }),
+      'GET /api/v1/startups/s1/secoes': () => ({ corpo: {} }),
+      'PUT /api/v1/startups/s1/secoes/MERCADO': ({ corpo }) => ({ corpo }),
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Mercado' }))
+    const form = await screen.findByRole('form', { name: 'Mercado' })
+    await userEvent.type(within(form).getByLabelText('Pergunta 1'), 'Primeira')
+    expect(within(form).queryByLabelText('Pergunta 5')).toBeNull()
+    await userEvent.click(within(form).getByRole('button', { name: 'Próxima página' }))
+    await userEvent.type(within(form).getByLabelText('Pergunta 5'), 'Quinta')
+    await userEvent.click(within(form).getByRole('button', { name: 'Página anterior' }))
+    expect(within(form).getByLabelText('Pergunta 1')).toHaveValue('Primeira')
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar mercado' }))
+    expect(await screen.findByText('Mercado: salvo.')).toBeInTheDocument()
+    expect(chamadas.find((x) => x.chave === 'PUT /api/v1/startups/s1/secoes/MERCADO')?.corpo).toMatchObject({ C1: 'Primeira', C5: 'Quinta' })
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }))
+    expect(screen.queryByText('Mercado: salvo.')).toBeNull()
+  })
 })

@@ -10,7 +10,7 @@ import { requisitar } from './cliente'
  * Decisões: Mesmos nomes da API.
  */
 export type PapelNaStartup = 'FUNDADOR_ADMINISTRADOR' | 'FUNDADOR' | 'COLABORADOR'
-export type SituacaoDaStartup = 'RASCUNHO' | 'EM_REVISAO' | 'PUBLICADA' | 'DEVOLVIDA' | 'DESPUBLICADA'
+export type SituacaoDaStartup = 'RASCUNHO' | 'EM_REVISAO' | 'PUBLICADA' | 'DEVOLVIDA' | 'DESPUBLICADA' | 'RECUSADA'
 export type RedeSocial = 'LINKEDIN' | 'INSTAGRAM' | 'X' | 'FACEBOOK' | 'YOUTUBE' | 'OUTRA'
 
 export interface Fundador {
@@ -40,6 +40,7 @@ export const NOMES_DA_SITUACAO_DA_STARTUP: Record<SituacaoDaStartup, string> = {
   PUBLICADA: 'Publicada',
   DEVOLVIDA: 'Devolvida para ajustes',
   DESPUBLICADA: 'Despublicada',
+  RECUSADA: 'Recusada pela curadoria',
 }
 
 export const NOMES_DAS_REDES: Record<RedeSocial, string> = {
@@ -208,7 +209,7 @@ export function lerLogotipo(id: string) {
  */
 export type SecaoDaStartup =
   | 'CADASTRO' | 'PROBLEMA_E_SOLUCAO' | 'PRODUTO' | 'MERCADO' | 'MODELO_DE_NEGOCIO' | 'TRACAO' | 'EQUIPE_E_ESTRUTURA'
-  | 'PLANEJAMENTO' | 'NECESSIDADE_DE_INVESTIMENTO' | 'MATURIDADE'
+  | 'PLANEJAMENTO' | 'NECESSIDADE_DE_INVESTIMENTO' | 'MATURIDADE' | 'DATA_ROOM'
 
 export const NOMES_DAS_SECOES: Record<SecaoDaStartup, string> = {
   CADASTRO: 'Dados cadastrais',
@@ -221,6 +222,7 @@ export const NOMES_DAS_SECOES: Record<SecaoDaStartup, string> = {
   PLANEJAMENTO: 'Planejamento',
   NECESSIDADE_DE_INVESTIMENTO: 'Necessidade de investimento',
   MATURIDADE: 'Estágio do negócio',
+  DATA_ROOM: 'Data Room',
 }
 
 export const EXPLICACAO_DO_PAPEL_NA_STARTUP: Record<PapelNaStartup, string> = {

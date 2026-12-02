@@ -476,20 +476,21 @@ Toda rotina deve ser **idempotente** (rodar duas vezes não causa efeito duplica
 | R7 – Confirmação de participação | Diária | Cobra confirmações e marca as não confirmadas no prazo | `rodada.prazo_confirmacao_dias` |
 | R8 – Qualidade das startups | Diária, às 6h15 | Lembra a equipe dos indicadores de tração desatualizados, no máximo uma vez a cada 30 dias (KAN-24); avisa os fundadores administradores das startups publicadas sem atualização e, sem atualização em 30 dias, despublica (KAN-27) | `startup.indicador_desatualizado_meses`, `startup.inatividade_meses` |
 | R9 – Revalidação de verificação | Diária, às 6h | Encerra pedidos sem complemento no prazo, avisa antes do vencimento, vence verificações e apaga os documentos depois da guarda (KAN-83) | `verificacao.validade_meses`, `verificacao.aviso_revalidacao_dias`, `verificacao.prazo_complemento_dias`, `verificacao.retencao_documentos_meses` |
-| R10 – Edições do catálogo | Diária | Publica e arquiva edições conforme a vigência | — |
-| R11 – Contas inativas | Semanal | Avisa e desativa contas inativas; alerta organizações sem administrador | `conta.inatividade_meses` |
+| R10 – Edições do catálogo | Diária, às 0h05 | Põe no ar as edições agendadas que começaram e arquiva as que terminaram (KAN-85) | — |
+| R11 – Contas inativas | Semanal (segunda, 5h) | Avisa e desativa contas inativas; alerta o atendimento sobre startups e organizações sem administrador | `conta.inatividade_meses`, `conta.aviso_inatividade_dias` |
 | R12 – Limpeza e retenção | Diária | Remove cadastros não confirmados e aplica a retenção de dados | `retencao.*`, `cadastro.*` |
 | R13 – Campanhas (F2) | De hora em hora | Inicia e encerra campanhas; consolida métricas | `publicidade.*` |
-| R14 – Monitor de prazos (SLA) | De hora em hora | Alerta sobre casos de verificação, curadoria, moderação, suporte e LGPD próximos do prazo | `*.sla_*` |
+| R14 – Monitor de prazos (SLA) | De hora em hora | Alerta o responsável e o líder quando o caso consome `operacao.alerta_sla_percentual` do prazo, e o líder e os administradores quando vence (verificação, curadoria, moderação, recursos, atendimento e pedidos do titular) | `operacao.alerta_sla_percentual`, `*.sla_*` |
 | R15 – Propostas paradas | De hora em hora | Alerta o administrador das propostas de segunda aprovação sem decisão no prazo (KAN-81) | `aprovacao.prazo_horas` |
 | R16 – Revisão de acessos | Diária | Lembra o administrador quando a revisão dos acessos da equipe vence (KAN-75) | `acesso.revisao_meses` |
 | R17 – Envio dos avisos por e-mail | A cada minuto | Envia os e-mails da central de notificações e tenta de novo os que falharam (1, 5, 15, 60 minutos, depois de 6 em 6 horas), até desistir (KAN-146) | `notificacoes.max_tentativas_email` |
 | R18 – Resumo diário dos avisos | Diária, às 7h | Junta num único e-mail os avisos de quem escolheu o resumo; avisos obrigatórios não entram (KAN-146) | — |
 | R19 – Limpeza das notificações | Diária, às 3h30 | Apaga as notificações mais antigas que a retenção (KAN-146) | `notificacoes.retencao_dias` |
+| R20 – Chamados parados | Diária, às 4h | Fecha os chamados que esperam o usuário ou foram resolvidos há mais que o prazo (KAN-89) | `suporte.prazo_aguardando_dias` |
 
 O mecanismo comum (agendamento no horário de Brasília, trava entre instâncias, registro de cada execução, pausa, execução manual e alertas de falha e de atraso) está em `compartilhado.rotinas` (KAN-104). Em produção, as rotinas só rodam com a API ligada: com escala a zero, nenhuma réplica fica no ar para disparar o horário.
 
-A central de notificações (KAN-146) é o único caminho de aviso para as pessoas: os módulos chamam `NotificacoesService.notificar`, na mesma transação do evento, e o serviço grava o aviso no sino e/ou põe o e-mail na fila conforme a preferência da pessoa. O envio é feito pela R17, então a ação nunca espera nem falha por causa do e-mail. Avisos obrigatórios (segurança da conta, termos atualizados, prazos que encerram conexão e avisos à equipe) chegam sempre pelos dois canais, na hora. As rotinas dos serviços e do conhecimento (fase futura) continuam a numeração a partir da R20.
+A central de notificações (KAN-146) é o único caminho de aviso para as pessoas: os módulos chamam `NotificacoesService.notificar`, na mesma transação do evento, e o serviço grava o aviso no sino e/ou põe o e-mail na fila conforme a preferência da pessoa. O envio é feito pela R17, então a ação nunca espera nem falha por causa do e-mail. Avisos obrigatórios (segurança da conta, termos atualizados, prazos que encerram conexão e avisos à equipe) chegam sempre pelos dois canais, na hora. As rotinas dos serviços e do conhecimento (fase futura) continuam a numeração a partir da R21.
 
 ---
 
@@ -507,6 +508,7 @@ A central de notificações (KAN-146) é o único caminho de aviso para as pesso
 | `curadoria.sla_dias_uteis` | 3 | Não |
 | `catalogo.novas_dias` | 30 | Não |
 | `catalogo.frequencia_edicoes` | Mensal | Não |
+| `catalogo.capa_max_mb` | 2 | Não |
 | `conexao.lembrete_dias` | 7 e 21 | Não |
 | `conexao.expiracao_dias` | 30 | Não |
 | `conexao.nova_tentativa_dias` | 90 | Não |

@@ -1,0 +1,57 @@
+/*
+ * Leitor de páginas dos documentos legais (KAN-92). Na tela do computador, o texto vira colunas da altura disponível e as
+ * colunas que sobram formam as próximas páginas, à direita. No celular, no tablet e na impressão, o texto segue normal.
+ */
+@media screen and (min-width: 64rem) {
+  .leitor-legal {
+    position: relative;
+    flex: 1;
+    min-height: 200px;
+  }
+
+  .leitor-legal-janela {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .leitor-legal-texto {
+    height: 100%;
+    columns: 1;
+    column-gap: 48px;
+    column-fill: auto;
+    transition: transform .3s ease;
+  }
+
+  /* o título não se parte (nem o quadrado do número) e fica junto do texto que abre a seção */
+  .leitor-legal h3 {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .leitor-legal p,
+  .leitor-legal li {
+    orphans: 2;
+    widows: 2;
+  }
+
+  .leitor-legal tr,
+  .leitor-legal .sem-quebra {
+    break-inside: avoid;
+  }
+
+  /* um bloco com rolagem própria não se divide entre colunas */
+  .leitor-legal .tabela-legal {
+    overflow: visible;
+  }
+
+  .leitor-legal .tabela-legal table {
+    min-width: 0;
+  }
+}
+
+@media screen and (min-width: 80rem) {
+  .leitor-legal-texto {
+    columns: 2;
+  }
+}

@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import axe from 'axe-core'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -125,5 +126,75 @@ describe('PaginaTermos', () => {
     simularApi(true)
     abrir('/termos')
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Serviço indisponível.'))
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-92, KAN-181
+   * Título: Documento formatado
+   * Objetivo: Ver resumo, seções, índice, lista e tabela, imprimir e conferir a acessibilidade.
+   * Decisões: Contraste conferido nas capturas, porque o jsdom não calcula cores.
+   */
+  it('formata o documento, monta o índice e permite imprimir', async () => {
+    const conteudo = ['> Resumo simples.', '', '## 1. Dados', '1.1. Tratamos:', '- nome;', '- e-mail.', '', '## 2. Prazos', '| Dado | Prazo |', '| Conta | 60 meses |',
+      '', 'Texto com <b>marcação</b>.'].join('\n')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify([{ ...PRIVACIDADE, conteudo }]), { headers: { 'Content-Type': 'application/json' } })))
+    const imprimir = vi.fn()
+    vi.stubGlobal('print', imprimir)
+    const { container } = abrir('/termos/privacidade')
+
+    expect(await screen.findByRole('region', { name: 'Resumo' })).toHaveTextContent('Resumo simples.')
+    const seletor = screen.getByRole('combobox', { name: 'Ir para a seção' })
+    expect(within(seletor).getAllByRole('option').map((o) => o.textContent)).toEqual(['Escolha uma seção', '1. Dados', '2. Prazos'])
+    expect(screen.queryByRole('navigation', { name: 'Páginas do documento' })).toBeNull()
+    const dados = screen.getByRole('region', { name: '1 Dados' })
+    expect(within(dados).getAllByRole('listitem')).toHaveLength(2)
+    expect(within(dados).getByText('1.1.')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Prazo' })).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '60 meses' })).toBeInTheDocument()
+    expect(screen.getByText('Texto com <b>marcação</b>.')).toBeInTheDocument()
+    expect(screen.getByText('1 minuto de leitura')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Imprimir ou salvar' }))
+    expect(imprimir).toHaveBeenCalledOnce()
+
+    const r = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } })
+    expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id)).toEqual([])
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
+   * Data: 30/11/2026
+   * Hora: 23:45
+   * Cartão Jira: KAN-92, KAN-181, KAN-183
+   * Título: Leitor de páginas
+   * Objetivo: Avançar, voltar, usar o teclado e chegar à página quando o navegador rola o texto.
+   * Decisões: O jsdom não monta colunas; as larguras são simuladas (3 páginas).
+   */
+  it('divide o documento em páginas no computador', async () => {
+    const largura = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(952)
+    const total = vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(2952)
+    try {
+      simularApi()
+      abrir('/termos/privacidade')
+      expect(await screen.findByRole('button', { name: 'Anterior' })).toBeDisabled()
+      expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+      await userEvent.click(screen.getByRole('button', { name: 'Próxima' }))
+      expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+      const texto = screen.getByRole('region', { name: 'Texto do documento' })
+      texto.focus()
+      await userEvent.keyboard('{End}')
+      expect(screen.getByRole('button', { name: 'Próxima' })).toBeDisabled()
+      await userEvent.keyboard('{Home}{ArrowLeft}')
+      expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+      texto.scrollLeft = 1000
+      fireEvent.scroll(texto)
+      expect(screen.getByText('Página 2 de 3')).toBeInTheDocument()
+      expect(texto.scrollLeft).toBe(0)
+    } finally {
+      largura.mockRestore()
+      total.mockRestore()
+    }
   })
 })

@@ -14,6 +14,7 @@ package br.com.orbithub.notificacoes.domain;
 public enum TipoDeNotificacao {
     INTERESSE_RECEBIDO("Conexões", "Nova manifestação de interesse", false, Canal.AMBOS),
     MATCH("Conexões", "Match confirmado", false, Canal.AMBOS),
+    MENSAGEM("Conexões", "Nova mensagem numa conexão", false, Canal.AMBOS),
     INTERESSE_RECUSADO("Conexões", "Interesse recusado", false, Canal.PLATAFORMA),
     INTERESSE_EXPIRADO("Conexões", "Interesse expirado", false, Canal.PLATAFORMA),
     INTERESSE_RETIRADO("Conexões", "Interesse retirado", false, Canal.PLATAFORMA),
@@ -25,6 +26,8 @@ public enum TipoDeNotificacao {
     REUNIAO_LEMBRETE("Reuniões", "Lembrete de reunião", false, Canal.AMBOS),
     REUNIAO_ALTERADA("Reuniões", "Reunião alterada ou cancelada", false, Canal.AMBOS),
     VERIFICACAO_RESULTADO("Análises", "Resultado da verificação", false, Canal.AMBOS),
+    MODERACAO("Moderação", "Denúncias, decisões da moderação e recursos", true, Canal.AMBOS),
+    ATENDIMENTO("Atendimento", "Respostas aos seus chamados", false, Canal.AMBOS),
     CURADORIA_RESULTADO("Análises", "Resultado da curadoria", false, Canal.AMBOS),
     NOVA_OPORTUNIDADE("Oportunidades", "Nova startup compatível com a sua tese", false, Canal.PLATAFORMA),
     RODADA_AVISO("Oportunidades", "Avisos de rodada", false, Canal.PLATAFORMA),

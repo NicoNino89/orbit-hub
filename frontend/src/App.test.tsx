@@ -30,23 +30,7 @@ describe('App (rotas)', () => {
   it('abre a página inicial na raiz e em endereço desconhecido', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
     render(<App />)
-    expect(screen.getByRole('heading', { name: 'A plataforma está sendo construída' })).toBeInTheDocument()
-  })
-
-  /**
-   * Autor: Nicholas Bruno Pimentel
-   * Data: 24/11/2026
-   * Hora: 00:40
-   * Cartão Jira: KAN-92
-   * Título: Rota da prova de conceito
-   * Objetivo: Garantir que /poc-catalogo abra o catálogo.
-   * Decisões: Endereço sem hash, servido pelo fallback de SPA do nginx.
-   */
-  it('abre a prova de conceito do catálogo em /poc-catalogo', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
-    window.history.pushState({}, '', '/poc-catalogo')
-    render(<App />)
-    expect(screen.getByRole('heading', { name: 'Catálogo com virada de páginas' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Empresas que inspiram/ })).toBeInTheDocument()
   })
 
   /**
