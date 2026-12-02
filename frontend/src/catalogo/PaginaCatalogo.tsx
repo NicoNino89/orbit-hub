@@ -10,6 +10,7 @@ import { NOMES_DA_MATURIDADE } from '../api/perfilDeInvestimento'
 import { FORMATO_DATA_HORA } from '../admin/datas'
 import { AlertaErro } from '../ui/Campo'
 import { CLASSE_BOTAO_PRIMARIO, CLASSE_LINK } from '../ui/estilos'
+import { Icone } from '../ui/Icones'
 import { CapaPadrao } from '../ui/Ilustracoes'
 import { ImagemProtegida } from '../ui/ImagemProtegida'
 import { CartaoEditorial, LogotipoDaStartup } from './CartaoEditorial'
@@ -48,20 +49,46 @@ function salvarPosicao(chave: string, indice: number) {
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 11:03
- * Cartão Jira: KAN-38
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-38, KAN-169
+ * Título: Item de filtro
+ * Objetivo: Mostrar um filtro como uma linha que expande e recolhe, com o nome, quantos valores estão marcados e uma
+ *           seta, no estilo dos sites de classificados.
+ * Decisões: Começa recolhido. O corpo só existe na tela quando aberto. A seta gira para indicar o estado.
+ */
+function ItemDeFiltro({ titulo, marcados = 0, children }: { titulo: string; marcados?: number; children: React.ReactNode }) {
+  const [aberto, setAberto] = useState(false)
+  const id = `filtro-${titulo.replace(/\W+/g, '-').toLowerCase()}`
+  return (
+    <div className="border-b border-line last:border-b-0">
+      <button type="button" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto(!aberto)}
+        className="flex w-full items-center gap-2 py-3.5 text-left font-semibold hover:text-primary">
+        <span className="flex-1">{titulo}</span>
+        {marcados > 0 && <span className="rounded-full bg-primary px-2 text-xs font-bold text-on-primary">{marcados}</span>}
+        <Icone nome="baixo" className={`h-5 w-5 transition-transform ${aberto ? 'rotate-180' : ''}`} />
+      </button>
+      {aberto && <div id={id} className="pb-4">{children}</div>}
+    </div>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-38, KAN-169
  * Título: Escolha múltipla
- * Objetivo: Mostrar opções marcáveis de um filtro.
- * Decisões: Caixas de seleção num grupo com legenda.
+ * Objetivo: Listar os valores de um filtro com caixas de seleção.
+ * Decisões: Caixa à esquerda e o nome ao lado, como no modelo do PO. Listas longas (estados) rolam por dentro.
  */
 function Multipla({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: Opcao[]; valor: string[]; aoMudar: (v: string[]) => void }) {
   return (
-    <fieldset className="flex max-h-40 flex-col gap-1 overflow-y-auto rounded-md border border-line p-2 text-sm">
-      <legend className="px-1 font-semibold">{rotulo}</legend>
+    <fieldset className="flex max-h-64 flex-col gap-0.5 overflow-y-auto pr-1">
+      <legend className="sr-only">{rotulo}</legend>
       {opcoes.map((o) => (
-        <label key={o.codigo} className="flex items-center gap-2">
-          <input type="checkbox" checked={valor.includes(o.codigo)}
+        <label key={o.codigo} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-2">
+          <input type="checkbox" className="h-4 w-4 shrink-0 accent-primary" checked={valor.includes(o.codigo)}
             onChange={(e) => aoMudar(e.target.checked ? [...valor, o.codigo] : valor.filter((v) => v !== o.codigo))} />
           {o.rotulo}
         </label>
@@ -72,20 +99,56 @@ function Multipla({ rotulo, opcoes, valor, aoMudar }: { rotulo: string; opcoes: 
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 11:03
- * Cartão Jira: KAN-38
- * Título: Filtros do catálogo
- * Objetivo: Combinar segmento, maturidade, localização e rodada aberta e, para investidor verificado, estágio,
- *           instrumento e faixa de captação.
- * Decisões: Os filtros só valem ao clicar em "Aplicar"; "Limpar" volta ao catálogo inteiro.
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-38, KAN-169
+ * Título: Grupo de filtros
+ * Objetivo: Reunir filtros afins num cartão com título.
+ * Decisões: Cartão arredondado com borda, como no modelo do PO.
  */
-function PainelDeFiltros({ verificado, aplicados, aoAplicar }: {
+function GrupoDeFiltros({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+  return (
+    <section aria-label={titulo} className="rounded-2xl border border-line bg-surface px-4 pt-4">
+      <h3 className="text-lg font-bold">{titulo}</h3>
+      <div className="flex flex-col">{children}</div>
+    </section>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-38, KAN-169
+ * Título: Quantos filtros
+ * Objetivo: Contar os filtros aplicados, para o selo da coluna.
+ * Decisões: Cada valor marcado conta um; rodada aberta e faixa de captação contam um cada.
+ */
+function quantosFiltros(f: FiltrosDoCatalogo): number {
+  return f.segmento.length + f.maturidade.length + f.localizacao.length + f.estagio.length + f.instrumento.length
+    + (f.comRodada ? 1 : 0) + (f.captacaoMinima || f.captacaoMaxima ? 1 : 0)
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-38, KAN-169
+ * Título: Coluna de filtros do catálogo
+ * Objetivo: Filtrar por segmento, maturidade, localização e rodada aberta e, para investidor verificado, estágio,
+ *           instrumento e faixa de captação, numa coluna vertical à direita que expande e recolhe.
+ * Decisões: Modelo do PO (classificados de veículos): grupos em cartões ("O negócio" e "A rodada"), cada filtro
+ *           expande com caixas de seleção. Marcar ou desmarcar já filtra; a faixa de captação vale ao clicar em
+ *           "Aplicar faixa" (ou Enter). A coluna sempre começa recolhida, mostrando só o botão de expandir, a palavra
+ *           "Filtros" e quantos estão aplicados. No celular, abre como gaveta sobre o conteúdo.
+ */
+function ColunaDeFiltros({ verificado, aplicados, aoAplicar }: {
   verificado: boolean
   aplicados: FiltrosDoCatalogo
   aoAplicar: (f: FiltrosDoCatalogo) => void
 }) {
-  const [f, setF] = useState(aplicados)
+  const [aberta, setAberta] = useState(false)
+  const [faixa, setFaixa] = useState({ min: aplicados.captacaoMinima, max: aplicados.captacaoMaxima })
   const [opcoes, setOpcoes] = useState<Record<string, Opcao[]>>({})
   useEffect(() => {
     let ativo = true
@@ -95,44 +158,88 @@ function PainelDeFiltros({ verificado, aplicados, aoAplicar }: {
     return () => { ativo = false }
   }, [])
   const maturidades = Object.entries(NOMES_DA_MATURIDADE).map(([codigo, rotulo]) => ({ codigo, rotulo }))
+  const f = aplicados
+  const mudar = (parte: Partial<FiltrosDoCatalogo>) => aoAplicar({ ...f, ...parte })
+  const total = quantosFiltros(f)
+  const selo = total > 0 && <span aria-label={`${total} filtros aplicados`} className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">{total}</span>
+  const botao = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-surface-2'
+  const campo = 'w-full rounded-lg border border-line bg-surface px-3 py-1.5 text-sm'
+  const multipla = (rotulo: string, chave: 'segmento' | 'maturidade' | 'localizacao' | 'estagio' | 'instrumento', lista: Opcao[]) => (
+    <ItemDeFiltro titulo={rotulo} marcados={f[chave].length}>
+      <Multipla rotulo={rotulo} opcoes={lista} valor={f[chave]} aoMudar={(v) => mudar({ [chave]: v })} />
+    </ItemDeFiltro>
+  )
+
+  if (!aberta) {
+    return (
+      <aside aria-label="Filtros" className="fixed bottom-4 right-4 z-20 lg:sticky lg:top-20 lg:bottom-auto lg:right-auto lg:self-start">
+        <div className="flex items-center gap-2 rounded-full border border-line bg-surface p-1 shadow-lg lg:w-14 lg:flex-col lg:gap-3 lg:rounded-2xl lg:py-3 lg:shadow-none">
+          <button type="button" aria-label="Expandir filtros" aria-expanded="false" title="Expandir filtros" onClick={() => setAberta(true)} className={botao}>
+            <Icone nome="painelExpandir" />
+          </button>
+          <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setAberta(true)}
+            className="flex items-center gap-2 pr-3 text-sm font-semibold lg:pr-0 lg:[writing-mode:vertical-rl]">
+            Filtros
+          </button>
+          {selo}
+        </div>
+      </aside>
+    )
+  }
 
   return (
-    <details className="rounded-lg border border-line bg-surface p-3">
-      <summary className="cursor-pointer text-sm font-semibold">Filtros</summary>
-      <form aria-label="Filtros" className="mt-3 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); aoAplicar(f) }}>
-        <div className="grid gap-3 md:grid-cols-3">
-          <Multipla rotulo="Segmento" opcoes={opcoes.SEGMENTO ?? []} valor={f.segmento} aoMudar={(v) => setF({ ...f, segmento: v })} />
-          <Multipla rotulo="Maturidade do negócio" opcoes={maturidades} valor={f.maturidade} aoMudar={(v) => setF({ ...f, maturidade: v })} />
-          <Multipla rotulo="Localização" opcoes={opcoes.LOCALIZACAO ?? []} valor={f.localizacao} aoMudar={(v) => setF({ ...f, localizacao: v })} />
+    <>
+      <button type="button" aria-label="Fechar filtros" onClick={() => setAberta(false)} className="fixed inset-0 z-30 bg-ink/60 lg:hidden" />
+      <aside aria-label="Filtros" className="fixed inset-y-0 right-0 z-40 flex w-[min(22rem,100vw)] flex-col bg-bg lg:sticky lg:inset-auto lg:top-20 lg:z-auto lg:h-[calc(100svh-6rem)] lg:w-80 lg:shrink-0 lg:self-start">
+        <header className="flex items-center gap-2 px-4 py-2 lg:px-1">
+          <h2 className="text-xl font-bold">Filtros</h2>
+          {selo}
+          {total > 0 && <button type="button" onClick={() => { setFaixa({ min: '', max: '' }); aoAplicar(SEM_FILTROS) }} className={`${CLASSE_LINK} ml-auto text-sm`}>Limpar tudo</button>}
+          <button type="button" aria-label="Recolher filtros" aria-expanded="true" title="Recolher filtros" onClick={() => setAberta(false)} className={`${botao} ${total > 0 ? '' : 'ml-auto'}`}>
+            <Icone nome="painelRecolher" />
+          </button>
+        </header>
+        <div role="form" aria-label="Filtros" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 [scrollbar-width:thin] lg:px-0">
+          <GrupoDeFiltros titulo="O negócio">
+            {multipla('Segmento', 'segmento', opcoes.SEGMENTO ?? [])}
+            {multipla('Maturidade', 'maturidade', maturidades)}
+            {multipla('Localização', 'localizacao', opcoes.LOCALIZACAO ?? [])}
+          </GrupoDeFiltros>
+          <GrupoDeFiltros titulo="A rodada">
+            <ItemDeFiltro titulo="Rodada aberta" marcados={f.comRodada ? 1 : 0}>
+              <fieldset className="flex flex-col gap-0.5">
+                <legend className="sr-only">Rodada aberta</legend>
+                {([['', 'Tanto faz'], ['true', 'Com rodada aberta'], ['false', 'Sem rodada aberta']] as const).map(([valor, nome]) => (
+                  <label key={valor} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-2">
+                    <input type="radio" name="comRodada" className="h-4 w-4 accent-primary" checked={f.comRodada === valor}
+                      onChange={() => mudar({ comRodada: valor })} />
+                    {nome}
+                  </label>
+                ))}
+              </fieldset>
+            </ItemDeFiltro>
+            {verificado ? (
+              <>
+                {multipla('Estágio da rodada', 'estagio', opcoes.ESTAGIO_RODADA ?? [])}
+                {multipla('Instrumento', 'instrumento', opcoes.INSTRUMENTO ?? [])}
+                <ItemDeFiltro titulo="Faixa de captação" marcados={f.captacaoMinima || f.captacaoMaxima ? 1 : 0}>
+                  <form aria-label="Faixa de captação" className="flex flex-col gap-2 px-2"
+                    onSubmit={(e) => { e.preventDefault(); mudar({ captacaoMinima: faixa.min, captacaoMaxima: faixa.max }) }}>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="number" min={0} aria-label="Captação mínima" placeholder="Mínimo (R$)" value={faixa.min}
+                        onChange={(e) => setFaixa({ ...faixa, min: e.target.value })} className={campo} />
+                      <input type="number" min={0} aria-label="Captação máxima" placeholder="Máximo (R$)" value={faixa.max}
+                        onChange={(e) => setFaixa({ ...faixa, max: e.target.value })} className={campo} />
+                    </div>
+                    <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Aplicar faixa</button>
+                  </form>
+                </ItemDeFiltro>
+              </>
+            ) : <p className="border-t border-line py-3 text-xs text-muted">Estágio, instrumento e faixa de captação aparecem para investidores verificados.</p>}
+          </GrupoDeFiltros>
         </div>
-        <label className="flex items-center gap-2 text-sm">
-          Rodada aberta
-          <select value={f.comRodada} onChange={(e) => setF({ ...f, comRodada: e.target.value as FiltrosDoCatalogo['comRodada'] })}
-            className="rounded-md border border-line px-2 py-1">
-            <option value="">Tanto faz</option>
-            <option value="true">Com rodada aberta</option>
-            <option value="false">Sem rodada aberta</option>
-          </select>
-        </label>
-        {verificado ? (
-          <div className="grid gap-3 md:grid-cols-3">
-            <Multipla rotulo="Estágio da rodada" opcoes={opcoes.ESTAGIO_RODADA ?? []} valor={f.estagio} aoMudar={(v) => setF({ ...f, estagio: v })} />
-            <Multipla rotulo="Instrumento" opcoes={opcoes.INSTRUMENTO ?? []} valor={f.instrumento} aoMudar={(v) => setF({ ...f, instrumento: v })} />
-            <fieldset className="flex flex-col gap-1 rounded-md border border-line p-2 text-sm">
-              <legend className="px-1 font-semibold">Faixa de captação (R$)</legend>
-              <input type="number" min={0} aria-label="Captação mínima" placeholder="Mínimo" value={f.captacaoMinima}
-                onChange={(e) => setF({ ...f, captacaoMinima: e.target.value })} className="rounded-md border border-line px-2 py-1" />
-              <input type="number" min={0} aria-label="Captação máxima" placeholder="Máximo" value={f.captacaoMaxima}
-                onChange={(e) => setF({ ...f, captacaoMaxima: e.target.value })} className="rounded-md border border-line px-2 py-1" />
-            </fieldset>
-          </div>
-        ) : <p className="text-xs text-muted">Filtros de rodada (estágio, instrumento e faixa) aparecem para investidores verificados.</p>}
-        <div className="flex gap-3">
-          <button type="submit" className={CLASSE_BOTAO_PRIMARIO}>Aplicar filtros</button>
-          <button type="button" className={CLASSE_LINK} onClick={() => { setF(SEM_FILTROS); aoAplicar(SEM_FILTROS) }}>Limpar</button>
-        </div>
-      </form>
-    </details>
+      </aside>
+    </>
   )
 }
 
@@ -193,15 +300,16 @@ function PaginaDeStartup({ item, aoMudar }: { item: ItemDoCatalogo; aoMudar: () 
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 11:03
- * Cartão Jira: KAN-35, KAN-37, KAN-38, KAN-39, KAN-40
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-35, KAN-37, KAN-38, KAN-39, KAN-40, KAN-169
  * Título: Catálogo
  * Objetivo: Folhear a seleção personalizada ou as novas oportunidades, com filtros, posição e progresso, e chegar às
  *           edições e às listas pessoais.
  * Decisões: Abre em grade e lembra a última visão escolhida neste navegador. Na visão página a página, uma startup
  *           por página do folheador (mouse, teclado e toque já vêm dele). A posição volta à última visitada
  *           de cada lista e filtros. Sem resultado, orienta a ajustar os filtros.
+ *           Filtros numa coluna à direita, que sempre abre recolhida.
  */
 export function PaginaCatalogo() {
   const [lista, setLista] = useState<ListaDoCatalogo>('PERSONALIZADA')
@@ -225,7 +333,8 @@ export function PaginaCatalogo() {
 
   const paginas = (resultado?.itens ?? []).map((i) => ({ ...i, id: i.startup.id, titulo: i.startup.nome }))
   return (
-    <section className="flex flex-col gap-4">
+    <div className="flex items-start gap-6">
+    <section className="flex min-w-0 flex-1 flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-3xl font-bold tracking-tight">Explorar</h1>
@@ -252,7 +361,6 @@ export function PaginaCatalogo() {
           Sem tese de investimento, mostramos as mais recentes. <Link to="/investidor/onboarding" className={CLASSE_LINK}>Definir a tese</Link>
         </p>
       )}
-      <PainelDeFiltros key={chave} verificado={resultado?.verificado ?? false} aplicados={filtros} aoAplicar={setFiltros} />
       {erro && <AlertaErro>{erro}</AlertaErro>}
       {resultado && paginas.length === 0 && (
         <p className="rounded-lg border border-line bg-surface p-5 text-muted">Nenhuma startup encontrada. Ajuste ou limpe os filtros.</p>
@@ -268,6 +376,8 @@ export function PaginaCatalogo() {
           renderizar={(p) => <PaginaDeStartup item={p} aoMudar={() => setVersao((v) => v + 1)} />} />
       )}
     </section>
+    <ColunaDeFiltros verificado={resultado?.verificado ?? false} aplicados={filtros} aoAplicar={setFiltros} />
+    </div>
   )
 }
 

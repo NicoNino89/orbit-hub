@@ -54,9 +54,9 @@ describe('Catálogo (S6)', () => {
 
   /**
    * Autor: Nicholas Bruno Pimentel
-   * Data: 25/11/2026
-   * Hora: 11:03
-   * Cartão Jira: KAN-35, KAN-37, KAN-38, KAN-39, KAN-41, KAN-44
+   * Data: 02/12/2026
+   * Hora: 00:32
+   * Cartão Jira: KAN-35, KAN-37, KAN-38, KAN-39, KAN-41, KAN-44, KAN-169
    * Título: Folhear, filtrar e marcar
    * Objetivo: Ver a seleção com critérios e progresso, avançar (posição lembrada), filtrar, favoritar, descartar e
    *           trocar para novas oportunidades.
@@ -77,16 +77,24 @@ describe('Catálogo (S6)', () => {
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
     expect(localStorage.getItem('orbit_catalogo_posicao')).toContain(':1')
 
-    await userEvent.click(screen.getByText('Filtros'))
+    expect(screen.queryByRole('form', { name: 'Filtros' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Expandir filtros' }))
     const form = screen.getByRole('form', { name: 'Filtros' })
+    await userEvent.click(within(form).getByRole('button', { name: 'Segmento' }))
     await userEvent.click(await within(form).findByLabelText('Fintech'))
+    await userEvent.click(within(form).getByRole('button', { name: 'Estágio da rodada' }))
     await userEvent.click(await within(form).findByLabelText('Seed'))
+    await userEvent.click(within(form).getByRole('button', { name: 'Faixa de captação' }))
     await userEvent.type(within(form).getByLabelText('Captação mínima'), '100000')
-    await userEvent.click(within(form).getByRole('button', { name: 'Aplicar filtros' }))
+    await userEvent.click(within(form).getByRole('button', { name: 'Aplicar faixa' }))
     const urls = fetchSimulado.mock.calls.map((c) => String(c[0]))
     await vi.waitFor(() => expect(fetchSimulado.mock.calls.map((c) => String(c[0])).some((u) => u.includes('segmento=FINTECH')
       && u.includes('estagio=SEED') && u.includes('captacaoMinima=100000'))).toBe(true))
     expect(urls.length).toBeGreaterThan(0)
+    expect(await screen.findByLabelText('3 filtros aplicados')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Recolher filtros' }))
+    expect(screen.queryByRole('form', { name: 'Filtros' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Expandir filtros' })).toHaveAttribute('aria-expanded', 'false')
 
     const alfa = (await screen.findAllByRole('article'))[0]
     await userEvent.click(within(alfa).getByRole('button', { name: '☆ Salvar nos favoritos' }))
@@ -100,22 +108,25 @@ describe('Catálogo (S6)', () => {
 
   /**
    * Autor: Nicholas Bruno Pimentel
-   * Data: 25/11/2026
-   * Hora: 11:03
-   * Cartão Jira: KAN-38, KAN-39
+   * Data: 02/12/2026
+   * Hora: 00:32
+   * Cartão Jira: KAN-38, KAN-39, KAN-169
    * Título: Sem resultado e sem perfil
    * Objetivo: Orientar a ajustar os filtros e a definir a tese; esconder os filtros de rodada do não verificado.
    * Decisões: Resultado vazio simulado.
    */
   it('orienta quando não há resultado nem tese', async () => {
-    abrir('/catalogo', {
+    const { fetchSimulado } = abrir('/catalogo', {
       'GET /api/v1/catalogo/startups': () => ({ corpo: { lista: 'PERSONALIZADA', verificado: false, comPerfil: false, itens: [] } }),
     })
     expect(await screen.findByText('Nenhuma startup encontrada. Ajuste ou limpe os filtros.')).toBeInTheDocument()
     expect(screen.getByText(/Sem tese de investimento/)).toBeInTheDocument()
-    await userEvent.click(screen.getByText('Filtros'))
+    await userEvent.click(screen.getByRole('button', { name: 'Expandir filtros' }))
     expect(screen.getByText(/aparecem para investidores verificados/)).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Limpar' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Rodada aberta' }))
+    await userEvent.click(screen.getByLabelText('Com rodada aberta'))
+    await vi.waitFor(() => expect(fetchSimulado.mock.calls.some((c) => String(c[0]).includes('comRodada=true'))).toBe(true))
+    await userEvent.click(await screen.findByRole('button', { name: 'Limpar tudo' }))
   })
 
   /**

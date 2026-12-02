@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
 import {
   baixarDocumento, baixarNda, confirmarNda, conteudoNivel2, type ConteudoNivel2, definirRegraDeConfidencialidade, type DocumentoDoDataRoom,
   documentosDoDataRoom, enviarAoDataRoom, type EventoDeAcesso, historicoNivel2, liberarNivel2, NOMES_DA_SITUACAO_DA_CONEXAO, type Nivel2ParaInvestidor,
   painelNivel2, type PainelNivel2, type RegraDeConfidencialidade, removerDoDataRoom, renovarNivel2, revogarNivel2, situacaoNivel2, substituirNoDataRoom,
 } from '../api/catalogo'
+import { aceitar, ENDERECOS, listarPendentes } from '../api/documentos'
 import { opcoesDaLista } from '../api/organizacoes'
 import { FORMATO_DATA_HORA } from '../admin/datas'
 import { ApresentacaoEmPaginas } from '../catalogo/ApresentacaoEmPaginas'
@@ -243,13 +243,60 @@ export function ConfidencialDaStartup({ startupId, admin }: { startupId: string;
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 12:04
- * Cartão Jira: KAN-32, KAN-63, KAN-145
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-32, KAN-92
+ * Título: Aceite do Termo de Confidencialidade
+ * Objetivo: Deixar o investidor ler e aceitar a versão vigente do Termo de Confidencialidade ali mesmo, na área
+ *           confidencial da startup.
+ * Decisões: O termo não bloqueia a entrada na plataforma (só o Nível 2), então o aviso precisa oferecer o aceite.
+ *           O texto abre em outra aba; o botão só habilita depois de marcar "Li e aceito". Usa a mesma rota de aceites
+ *           da tela de termos pendentes.
+ */
+function AceiteDoTermo({ aoAceitar }: { aoAceitar: () => void }) {
+  const [marcado, setMarcado] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const enviar = async () => {
+    setEnviando(true)
+    setErro(null)
+    try {
+      const termo = (await listarPendentes()).find((d) => d.tipo === 'TERMO_DE_CONFIDENCIALIDADE')
+      if (termo) await aceitar([termo.id])
+      aoAceitar()
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível registrar o aceite.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-lg bg-warn-soft p-3">
+      <p className="text-warn">Para ver as informações confidenciais, aceite a versão atual do Termo de Confidencialidade.</p>
+      {erro && <AlertaErro>{erro}</AlertaErro>}
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={marcado} onChange={(e) => setMarcado(e.target.checked)} className="h-4 w-4 accent-primary" />
+          <span>Li e aceito o <a href={`/termos/${ENDERECOS.TERMO_DE_CONFIDENCIALIDADE}`} target="_blank" rel="noreferrer" className={CLASSE_LINK}>Termo de Confidencialidade</a></span>
+        </label>
+        <button type="button" disabled={!marcado || enviando} onClick={() => void enviar()} className={`${CLASSE_BOTAO_PRIMARIO} disabled:opacity-50`}>
+          {enviando ? 'Registrando…' : 'Aceitar o termo'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Autor: Nicholas Bruno Pimentel
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-32, KAN-63, KAN-145, KAN-92
  * Título: Informações confidenciais (investidor)
  * Objetivo: Na página da startup no catálogo, mostrar a área confidencial separada: o NDA para confirmar, o aviso do
  *           termo e, com acesso liberado, as informações e os documentos para baixar.
- * Decisões: Só aparece com conexão aberta. Baixar gera um link temporário a cada clique.
+ * Decisões: Só aparece com conexão aberta. Baixar gera um link temporário a cada clique. Sem o termo vigente
+ *           aceito, oferece o aceite ali mesmo.
  */
 export function AreaConfidencial({ startupId }: { startupId: string }) {
   const [situacao, setSituacao] = useState<Nivel2ParaInvestidor | null>(null)
@@ -264,7 +311,7 @@ export function AreaConfidencial({ startupId }: { startupId: string }) {
       <h2 className="font-semibold">Informações confidenciais (Nível 2)</h2>
       {erro && <AlertaErro>{erro}</AlertaErro>}
       {!situacao.termoAceito && situacao.regra === 'TERMO_PLATAFORMA' && (
-        <p className="text-warn">Aceite a versão atual do <Link to="/termos" className={CLASSE_LINK}>Termo de Confidencialidade</Link> para acessar.</p>
+        <AceiteDoTermo aoAceitar={ler} />
       )}
       {situacao.regra === 'NDA_BILATERAL' && situacao.ndaDisponivel && (
         <div className="flex flex-wrap items-center gap-3">

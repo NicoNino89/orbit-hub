@@ -207,13 +207,13 @@ function BotaoDeTema() {
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 30/11/2026
- * Hora: 23:45
+ * Data: 02/12/2026
+ * Hora: 00:32
  * Cartão Jira: KAN-166, KAN-167
  * Título: Barra superior
  * Objetivo: Mostrar a busca, a criação rápida, o papel ativo, o sino e o menu da conta.
  * Decisões: Uma linha só. Sair, tema, conta e atuação por organização ficam no menu da conta. Em telas largas o botão
- *           recolhe o menu lateral; no celular, abre como gaveta.
+ *           recolhe o menu lateral, com um ícone para cada estado; no celular, abre como gaveta.
  */
 export function BarraSuperior({ aoAbrirMenu, recolhido, aoRecolher }: { aoAbrirMenu: () => void; recolhido: boolean; aoRecolher: () => void }) {
   const { estado, papelAtivo, escolherPapel, sair } = useSessao()
@@ -225,7 +225,9 @@ export function BarraSuperior({ aoAbrirMenu, recolhido, aoRecolher }: { aoAbrirM
     <header className="sticky top-0 z-20 flex items-center gap-2 bg-bg px-3 py-3 lg:px-6">
       <button type="button" aria-label="Abrir menu" onClick={aoAbrirMenu} className={`${redondo} flex lg:hidden`}><Icone nome="menu" /></button>
       <button type="button" aria-label={recolhido ? 'Expandir menu lateral' : 'Recolher menu lateral'} aria-expanded={!recolhido} onClick={aoRecolher}
-        className={`${redondo} hidden lg:flex`}><Icone nome="menu" /></button>
+        title={recolhido ? 'Expandir menu' : 'Recolher menu'} className={`${redondo} hidden lg:flex`}>
+        <Icone nome={recolhido ? 'menuExpandir' : 'menuRecolher'} />
+      </button>
       <BuscaGlobal />
       <div className="ml-auto flex shrink-0 items-center gap-1 text-sm sm:gap-2">
         {criacao.length > 0 && (

@@ -145,21 +145,31 @@ describe('Nível 2 e Data Room (S8)', () => {
 
   /**
    * Autor: Nicholas Bruno Pimentel
-   * Data: 25/11/2026
-   * Hora: 12:04
-   * Cartão Jira: KAN-63
+   * Data: 02/12/2026
+   * Hora: 00:32
+   * Cartão Jira: KAN-63, KAN-92
    * Título: Termo pendente
-   * Objetivo: Pedir o aceite do termo quando a versão atual não foi aceita.
-   * Decisões: Sem acesso liberado.
+   * Objetivo: Pedir o aceite do termo quando a versão atual não foi aceita e registrá-lo ali mesmo.
+   * Decisões: Sem acesso liberado. O botão só habilita depois de marcar "Li e aceito".
    */
-  it('pede o aceite do termo e avisa que não há acesso', async () => {
-    abrir('/catalogo/startups/s1', 'INVESTIDOR', {
+  it('pede o aceite do termo, registra e avisa que não há acesso', async () => {
+    let aceito = false
+    const { chamadas } = abrir('/catalogo/startups/s1', 'INVESTIDOR', {
       'GET /api/v1/catalogo/startups/s1': () => ({ corpo: APRESENTACAO }),
       'GET /api/v1/catalogo/startups/s1/nivel2/situacao': () => ({ corpo: { temAcesso: false, validoAte: null, regra: 'TERMO_PLATAFORMA',
-        termoAceito: false, conexaoId: 'c1', ndaDisponivel: false, ndaConfirmado: false } }),
+        termoAceito: aceito, conexaoId: 'c1', ndaDisponivel: false, ndaConfirmado: false } }),
+      'GET /api/v1/conta/aceites/pendentes': () => ({ corpo: [{ id: 'd2', tipo: 'TERMO_DE_CONFIDENCIALIDADE', versao: 2, titulo: 'Termo', conteudo: '',
+        vigenteDesde: '2026-11-30', aceite: 'INVESTIDOR_NO_ACESSO' }] }),
+      'POST /api/v1/conta/aceites': () => { aceito = true; return { status: 204 } },
     })
     const area = await screen.findByRole('region', { name: 'Informações confidenciais' })
     expect(within(area).getByRole('link', { name: 'Termo de Confidencialidade' })).toBeInTheDocument()
     expect(area).toHaveTextContent('ainda não liberou')
+    const botao = within(area).getByRole('button', { name: 'Aceitar o termo' })
+    expect(botao).toBeDisabled()
+    await userEvent.click(within(area).getByRole('checkbox'))
+    await userEvent.click(botao)
+    await vi.waitFor(() => expect(chamadas.find((c) => c.chave === 'POST /api/v1/conta/aceites')?.corpo).toEqual({ documentos: ['d2'] }))
+    await vi.waitFor(() => expect(within(area).queryByRole('button', { name: 'Aceitar o termo' })).toBeNull())
   })
 })

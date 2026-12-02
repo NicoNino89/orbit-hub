@@ -11,6 +11,7 @@ import { BotaoDeFavorito, CartaoEditorial } from '../catalogo/CartaoEditorial'
 import { useSessao } from '../sessao/contexto'
 import { Icone, type NomeDoIcone } from '../ui/Icones'
 import { Alvo, CapaPadrao, FundoDoBanner, Grafico, Trofeu } from '../ui/Ilustracoes'
+import { FaixaRolavel } from '../ui/FaixaRolavel'
 import { ImagemProtegida } from '../ui/ImagemProtegida'
 
 /** Item do destaque: um banner da equipe ou um editorial, que traz a própria forma de baixar a imagem (KAN-171). */
@@ -72,12 +73,14 @@ export function Carrossel({ rotulo, children }: { rotulo: string; children: Reac
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 22:40
+ * Data: 02/12/2026
+ * Hora: 00:32
  * Cartão Jira: KAN-171
  * Título: Banner rotativo
- * Objetivo: Mostrar os banners institucionais, as edições e os editoriais, com troca automática, pausa e indicadores.
- * Decisões: Respeita "reduzir movimento"; título com a parte de destaque em âmbar.
+ * Objetivo: Mostrar os banners institucionais, as edições e os editoriais, com troca automática, pausa, indicadores
+ *           e setas para voltar e avançar.
+ * Decisões: Respeita "reduzir movimento"; título com a parte de destaque em âmbar. As setas dão a volta (do último
+ *           para o primeiro) e ficam nas bordas, sobre o esmaecido, sem cobrir o texto.
  */
 export function BannerRotativo({ banners }: { banners: Destaque[] }) {
   const [i, setI] = useState(0)
@@ -90,6 +93,8 @@ export function BannerRotativo({ banners }: { banners: Destaque[] }) {
   }, [banners.length, pausado])
   const b = banners[i] ?? banners[0]
   if (!b) return null
+  const ir = (passo: number) => setI((x) => (x + passo + banners.length) % banners.length)
+  const seta = 'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/40 bg-ink/50 text-3xl leading-none text-white backdrop-blur hover:bg-ink/80'
   return (
     <section aria-label="Destaques da plataforma" aria-roledescription="carrossel" onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)}
       className="relative overflow-hidden rounded-2xl bg-ink text-white">
@@ -98,11 +103,17 @@ export function BannerRotativo({ banners }: { banners: Destaque[] }) {
           reserva={<FundoDoBanner />} />
       </div>
       <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/70 to-transparent" />
-      <div className="relative flex min-h-64 flex-col justify-center gap-3 p-6 pb-10 sm:p-9">
+      <div className="relative flex min-h-64 flex-col justify-center gap-3 p-6 pb-10 sm:px-16 sm:py-9">
         <h2 className="max-w-xl text-3xl font-bold leading-tight md:text-4xl">{b.titulo}{b.destaque && <> <span className="text-accent">{b.destaque}</span></>}</h2>
         {b.texto && <p className="max-w-xl text-lg text-white/90">{b.texto}</p>}
         {b.botao && b.link && <Link to={b.link} className="self-start rounded-lg bg-accent px-5 py-2 font-semibold text-on-accent">{b.botao} →</Link>}
       </div>
+      {banners.length > 1 && (
+        <>
+          <button type="button" aria-label="Destaque anterior" onClick={() => ir(-1)} className={`${seta} left-3`}>‹</button>
+          <button type="button" aria-label="Próximo destaque" onClick={() => ir(1)} className={`${seta} right-3`}>›</button>
+        </>
+      )}
       {banners.length > 1 && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-2">
           {banners.map((x, n) => <button key={x.id} type="button" aria-label={`Destaque ${n + 1}`} aria-current={n === i}
@@ -331,14 +342,15 @@ function ComoFunciona() {
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 30/11/2026
- * Hora: 23:45
+ * Data: 02/12/2026
+ * Hora: 00:32
  * Cartão Jira: KAN-168, KAN-85
  * Título: Página inicial do investidor
  * Objetivo: Reunir o destaque, as abas, os segmentos, as empresas em destaque, as edições, a grade de editoriais e o
  *           painel lateral.
  * Decisões: Grade no estilo das plataformas de vídeo. Os segmentos filtram o que já foi carregado. Favoritar muda só
  *           o cartão, sem recarregar. Abas de módulos futuros só entram quando existirem.
+ *           Abas e segmentos numa faixa com setas nas pontas, porque os segmentos não cabem na largura.
  */
 export function PaginaInicialDoInvestidor() {
   const { papelAtivo, estado } = useSessao()
@@ -373,7 +385,7 @@ export function PaginaInicialDoInvestidor() {
       <div className="flex min-w-0 flex-col gap-5">
         <h1 className="sr-only">Olá, {nome}</h1>
         <BannerRotativo banners={montarDestaques(banners, edicoes, todos)} />
-        <div className="sticky top-16 z-10 flex items-center gap-2 overflow-x-auto bg-bg py-2 [scrollbar-width:none]">
+        <FaixaRolavel className="sticky top-16 z-10 bg-bg">
           <div role="tablist" aria-label="Seções" className="flex shrink-0 gap-2">
             {ABAS.map((a) => (
               <button key={a.lista} type="button" role="tab" aria-selected={aba === a.lista} onClick={() => { setAba(a.lista); setSegmento(null) }}
@@ -388,7 +400,7 @@ export function PaginaInicialDoInvestidor() {
               ))}
             </div>
           )}
-        </div>
+        </FaixaRolavel>
         {itens === null && <p className="text-muted">Carregando…</p>}
         {itens?.length === 0 && <p className="text-muted">Nenhuma empresa por aqui ainda. Volte em breve ou explore o catálogo.</p>}
         {emDestaque.length > 0 && (

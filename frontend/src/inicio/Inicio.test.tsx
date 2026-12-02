@@ -196,6 +196,31 @@ describe('Novo visual (S12)', () => {
 
   /**
    * Autor: Nicholas Bruno Pimentel
+   * Data: 02/12/2026
+   * Hora: 00:32
+   * Cartão Jira: KAN-171
+   * Título: Setas do banner
+   * Objetivo: Avançar e voltar os destaques pelas setas, dando a volta nas pontas.
+   * Decisões: Três banners; voltar do primeiro leva ao último.
+   */
+  it('avança e volta o banner pelas setas', async () => {
+    const banner = (id: string, titulo: string) => ({ id, tipo: 'BANNER', titulo, destaque: null, texto: null, botao: null, link: null, publico: 'TODOS',
+      inicio: '2026-01-01', fim: null, ordem: 1, temImagem: false, textoAlt: null, ativo: true })
+    abrir('/painel', ['INVESTIDOR'], {
+      'GET /api/v1/inicio/banners': () => ({ corpo: [banner('b1', 'Primeiro'), banner('b2', 'Segundo'), banner('b3', 'Terceiro')] }),
+      'GET /api/v1/investidores/perfil': () => ({ corpo: { daOrganizacao: false, podeEditar: true, tipoFixo: null, perfil: null, atualizadoPor: null, atualizadoEm: null } }),
+      'GET /api/v1/catalogo/startups': () => ({ corpo: { lista: 'PERSONALIZADA', verificado: true, comPerfil: true, itens: [] } }),
+    })
+    expect(await screen.findByText('Primeiro')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo destaque' }))
+    expect(screen.getByText('Segundo')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Destaque anterior' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Destaque anterior' }))
+    expect(screen.getByText('Terceiro')).toBeInTheDocument()
+  })
+
+  /**
+   * Autor: Nicholas Bruno Pimentel
    * Data: 25/11/2026
    * Hora: 22:55
    * Cartão Jira: KAN-166, KAN-171
@@ -250,7 +275,8 @@ describe('Novo visual (S12)', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Recolher menu lateral' }))
     expect(screen.getByRole('button', { name: 'Expandir menu lateral' })).toHaveAttribute('aria-expanded', 'false')
-    expect(localStorage.getItem('orbit_menu_recolhido')).toBe('1')
+    await userEvent.click(screen.getByRole('button', { name: 'Expandir menu lateral' }))
+    expect(screen.getByRole('button', { name: 'Recolher menu lateral' })).toHaveAttribute('aria-expanded', 'true')
     await userEvent.click(screen.getByLabelText('Conta'))
     await userEvent.click(await screen.findByRole('button', { name: 'Usar tema escuro' }))
     expect(document.documentElement.dataset.theme).toBe('dark')

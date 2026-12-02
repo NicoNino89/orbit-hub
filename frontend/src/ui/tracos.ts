@@ -1,13 +1,15 @@
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 30/11/2026
- * Hora: 23:45
- * Cartão Jira: KAN-165, KAN-182
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-165, KAN-182, KAN-166, KAN-169
  * Título: Ícones da interface
  * Objetivo: Reunir os traços dos ícones do menu, da barra superior, dos cartões, do leitor e das páginas
  *           públicas.
  * Decisões: Desenhados para o projeto, em grade de 24 px e com a cor do texto (currentColor), sem biblioteca externa. Exceção: o
  *           aperto de mãos e o foguete vêm do Lucide (licença ISC), registrados em docs/design/imagens.md.
+ *           Menu e painel de filtros têm um ícone para cada estado (expandido e recolhido), com a seta apontando
+ *           para onde o painel vai.
  */
 export const TRACOS = {
   inicio: 'M3 11 12 3l9 8M5 9.5V21h5v-6h4v6h5V9.5',
@@ -24,6 +26,10 @@ export const TRACOS = {
   busca: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.5 15.5 21 21',
   filtros: 'M4 6h8M16 6h4M4 12h2M10 12h10M4 18h10M18 18h2M14 4v4M8 10v4M16 16v4',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  menuRecolher: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 4v16M16 9l-3 3 3 3',
+  menuExpandir: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 4v16M13 9l3 3-3 3',
+  painelExpandir: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM15 4v16M11 9l-3 3 3 3',
+  painelRecolher: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM15 4v16M8 9l3 3-3 3',
   mais: 'M12 5v14M5 12h14',
   sol: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19',
   lua: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',

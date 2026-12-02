@@ -222,13 +222,14 @@ function LerTudo({ titulo, botao = 'Ler tudo', children }: { titulo: string; bot
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 30/11/2026
- * Hora: 23:45
- * Cartão Jira: KAN-46, KAN-47, KAN-49
+ * Data: 02/12/2026
+ * Hora: 00:32
+ * Cartão Jira: KAN-46, KAN-47, KAN-49, KAN-173
  * Título: Detalhes do interesse
  * Objetivo: Mostrar valor, pedido, condições, mensagem, motivo e contatos da conexão.
  * Decisões: Contatos só a partir do Match (servidor). Texto longo mostra o começo e "Ler tudo"; com mais de um contato, os
- *           outros ficam na janela.
+ *           outros ficam na janela. Em cartões, todos têm o mesmo tamanho e dividem a largura em partes iguais (pedido
+ *           do PO): colunas iguais que se ajustam à largura e linhas da mesma altura.
  */
 function DetalhesDoInteresse({ c, emCartoes = false }: { c: ConexaoDoPainel; emCartoes?: boolean }) {
   const textos: [string, NomeDoIcone, string | null][] = [['Condições', 'documento', c.condicoes], ['Mensagem', 'mensagem', c.mensagem], ['Seu motivo', 'bandeira', c.motivo]]
@@ -238,11 +239,11 @@ function DetalhesDoInteresse({ c, emCartoes = false }: { c: ConexaoDoPainel; emC
     <dt className="flex items-center gap-2 text-[13px] text-muted">{emCartoes && <Icone nome={icone} className="h-5 w-5 text-fg" />}{rotulo}</dt>
   )
   return (
-    <dl className="grid gap-2 text-sm leading-snug sm:grid-cols-2 baixa:gap-1 baixa:leading-tight">
+    <dl className={`grid gap-2 text-sm leading-snug baixa:gap-1 baixa:leading-tight ${emCartoes ? 'auto-rows-fr grid-cols-[repeat(auto-fit,minmax(min(15rem,100%),1fr))]' : 'sm:grid-cols-2'}`}>
       {c.valorPreliminar !== null && <div className={item}>{titulo('carteira', 'Valor preliminar')}<dd className="font-semibold">{REAIS.format(c.valorPreliminar)}</dd></div>}
       <div className={item}>{titulo('aperto', 'Pedido')}<dd className="font-semibold">{NOMES_DO_PEDIDO[c.pedido]}</dd></div>
       {textos.map(([rotulo, icone, texto]) => texto && (
-        <div key={rotulo} className={`${item} sm:col-span-2`}>
+        <div key={rotulo} className={`${item} ${emCartoes ? '' : 'sm:col-span-2'}`}>
           {titulo(icone, rotulo)}
           <dd className="flex items-end gap-2">
             <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere baixa:line-clamp-1">{texto}</span>
@@ -251,7 +252,7 @@ function DetalhesDoInteresse({ c, emCartoes = false }: { c: ConexaoDoPainel; emC
         </div>
       ))}
       {contato && (
-        <div className={`${item} sm:col-span-2`}>
+        <div className={`${item} ${emCartoes ? '' : 'sm:col-span-2'}`}>
           {titulo('perfil', 'Contato')}
           <dd className="flex items-end gap-2">
             <span className="min-w-0 flex-1 truncate" title={`${contato.nome} · ${contato.email}`}>{contato.nome} · {contato.email}</span>

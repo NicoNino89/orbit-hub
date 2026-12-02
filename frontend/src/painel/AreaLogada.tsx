@@ -8,21 +8,19 @@ import { BarraSuperior, MenuLateral } from './Moldura'
 
 /**
  * Autor: Nicholas Bruno Pimentel
- * Data: 25/11/2026
- * Hora: 22:40
+ * Data: 02/12/2026
+ * Hora: 00:32
  * Cartão Jira: KAN-166, KAN-167, KAN-165
  * Título: Área logada
  * Objetivo: Montar a moldura da área logada: menu lateral, barra superior e o conteúdo.
- * Decisões: Menu fixo em telas largas; no celular abre como gaveta sobre o conteúdo.
+ * Decisões: Menu fixo em telas largas; no celular abre como gaveta sobre o conteúdo. O menu sempre
+ *           começa expandido (pedido do PO); recolher vale só até sair da área logada.
  */
 export function AreaLogada() {
   const { estado } = useSessao()
   const [menu, setMenu] = useState(false)
-  const [recolhido, setRecolhido] = useState(() => localStorage.getItem('orbit_menu_recolhido') === '1')
-  const alternar = () => {
-    localStorage.setItem('orbit_menu_recolhido', recolhido ? '0' : '1')
-    setRecolhido(!recolhido)
-  }
+  const [recolhido, setRecolhido] = useState(false)
+  const alternar = () => setRecolhido(!recolhido)
   if (estado.status !== 'autenticado') return null
   return (
     <div className="flex min-h-svh bg-bg">
